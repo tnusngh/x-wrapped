@@ -22,9 +22,7 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
       .split(/[/?#]/)[0];
     if (!username) return;
     setState({ step: "loading", username, progress: "starting" });
-    const url = new URL(window.location.href);
-    url.searchParams.set("u", username);
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", `/u/${encodeURIComponent(username)}`);
     try {
       const [data] = await Promise.all([
         fetchWrapped(username, { onProgress: (progress) => setState({ step: "loading", username, progress }) }),
@@ -37,13 +35,13 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
   }
 
   function reset() {
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState(null, "", "/");
     setState({ step: "home" });
   }
 
-  // Shared links look like /?u=username — open straight into that Wrapped.
+  // Shared links look like /u/username (or the older /?u=username): open straight into that Wrapped.
   useEffect(() => {
-    const u = new URLSearchParams(window.location.search).get("u");
+    const u = window.location.pathname.match(/^\/u\/([^/?#]+)/)?.[1] ?? new URLSearchParams(window.location.search).get("u");
     if (!u) return;
     const t = setTimeout(() => run(u)); // deferred so React's dev double-mount doesn't fetch twice
     return () => clearTimeout(t);

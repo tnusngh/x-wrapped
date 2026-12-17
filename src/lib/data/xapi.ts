@@ -6,18 +6,22 @@
 
 import type { RawPost, RawYear } from "../types";
 
-const API = "https://api.x.com/2";
+// Overridable only so tests can point at a fake X server (scripts/fake-x.mjs). Leave unset in production.
+const API = process.env.X_API_BASE || "https://api.x.com/2";
+const TIMEOUT_MS = 15_000;
 
 export class XApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** For 429: seconds until X lets us call again (from the x-rate-limit-reset header). */
+    public retryAfter?: number,
   ) {
     super(message);
   }
 }
 
-type XUser = { id: string; username: string; name: string; profile_image_url?: string; public_metrics?: { followers_count: number; following_count: number } };
+type XUser = { id: string; username: string; name: string; protected?: boolean; profile_image_url?: string; public_metrics?: { followers_count: number; following_count: number } };
 type XTweet = {
   id: string;
   text: string;
@@ -32,12 +36,34 @@ type XTweet = {
 type XMedia = { media_key: string; type: "photo" | "video" | "animated_gif"; url?: string; preview_image_url?: string };
 type XPage = { data?: XTweet[]; includes?: { users?: XUser[]; media?: XMedia[] }; meta?: { next_token?: string }; errors?: { detail?: string }[] };
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** One X API call, with a timeout and up to 2 quick retries on network errors and X's own 5xx hiccups. */
 async function x<T>(path: string, token: string): Promise<T> {
-  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-  if (res.status === 401 || res.status === 403) throw new XApiError("The X API rejected our key. Check X_BEARER_TOKEN and your plan's access level.", res.status);
-  if (res.status === 429) throw new XApiError("We hit X's rate limit. Try again in a few minutes.", 429);
-  if (!res.ok) throw new XApiError(`X API error (${res.status}).`, res.status);
-  return res.json() as Promise<T>;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch (e) {
+      if (attempt < 2) {
+        await sleep(400 * 2 ** attempt);
+        continue;
+      }
+      throw new XApiError(`Couldn't reach X (${e instanceof Error ? e.name : "network"}).`, 503);
+    }
+    if (res.status >= 500 && attempt < 2) {
+      await sleep(400 * 2 ** attempt);
+      continue;
+    }
+    if (res.status === 429) {
+      const reset = Number(res.headers.get("x-rate-limit-reset")); // unix seconds
+      const wait = reset ? Math.max(5, Math.ceil(reset - Date.now() / 1000)) : 15 * 60;
+      throw new XApiError("We hit X's rate limit. Try again in a few minutes.", 429, Math.min(wait, 60 * 60));
+    }
+    if (res.status === 401 || res.status === 403) throw new XApiError("The X API rejected our key. Check X_BEARER_TOKEN and your plan's access level.", res.status);
+    if (!res.ok) throw new XApiError(`X API error (${res.status}).`, res.status);
+    return res.json() as Promise<T>;
+  }
 }
 
 const TWEET_FIELDS = "tweet.fields=created_at,public_metrics,entities,in_reply_to_user_id,referenced_tweets,author_id,attachments";
@@ -72,7 +98,7 @@ function toRaw(t: XTweet, users: Map<string, XUser>, fallbackAuthor?: XUser, med
     createdAt: t.created_at,
     authorUsername: author?.username ?? "unknown",
     authorName: author?.name,
-    authorAvatar: author?.profile_image_url,
+    authorAvatar: author?.profile_image_url?.replace("_normal", "_bigger"),
     likes: m?.like_count ?? 0,
     reposts: m?.retweet_count ?? 0,
     replies: m?.reply_count ?? 0,
@@ -94,11 +120,12 @@ export async function getXYear(username: string, year: number, token: string): P
   const maxMentionPages = Number(process.env.X_MAX_MENTION_PAGES ?? 3);
 
   const lookup = await x<{ data?: XUser; errors?: unknown[] }>(
-    `/users/by/username/${encodeURIComponent(username)}?user.fields=name,username,profile_image_url,public_metrics`,
+    `/users/by/username/${encodeURIComponent(username)}?user.fields=name,username,profile_image_url,public_metrics,protected`,
     token,
   );
   const user = lookup.data;
-  if (!user) throw new XApiError(`Couldn't find @${username} on X.`, 404);
+  if (!user) throw new XApiError(`Couldn't find @${username} on X. Typo? Or did they delete it 👀`, 404);
+  if (user.protected) throw new XApiError(`@${user.username} is a private account. We can only wrap public ones.`, 404);
 
   const startTime = `${year}-01-01T00:00:00Z`;
   const endTime = new Date(Math.min(Date.now() - 30_000, Date.UTC(year + 1, 0, 1))).toISOString();
@@ -111,6 +138,7 @@ export async function getXYear(username: string, year: number, token: string): P
 
   const allUsers = new Map([...own.users, ...ment.users]);
   allUsers.set(user.id, user);
+  const avatar = (u?: string) => u?.replace("_normal", "_bigger"); // 73px instead of 48px: sharp in the people lists
 
   return {
     year,
@@ -123,5 +151,6 @@ export async function getXYear(username: string, year: number, token: string): P
     },
     posts: own.tweets.map((t) => toRaw(t, allUsers, user, own.media)),
     mentions: ment.tweets.map((t) => toRaw(t, allUsers)),
+    people: [...allUsers.values()].map((u) => ({ username: u.username, name: u.name, avatar: avatar(u.profile_image_url) })),
   };
 }

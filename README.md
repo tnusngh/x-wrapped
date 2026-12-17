@@ -45,7 +45,8 @@ Open http://localhost:3000, type any username, hit **Wrap it →**.
 - Profile pictures come from the X API in real mode; in demo mode they're fetched from unavatar.io (public profile photo), falling back to an initial.
 - Instagram has no web "share to story" link: on phones the button opens the share sheet with the image (pick Instagram → Story); on desktop it downloads the image.
 - The Facebook button shares the page link, so it only shows a preview once the app is deployed (not on localhost).
-- X only returns about the last 3,200 posts of an account, and private accounts can't be read.
+- X only returns about the last 3,200 posts of an account. Private accounts get a friendly "we can only wrap public accounts" message.
+- "Top X% yapper" appears once `RANK_MIN_USERS` people (default 100) have a Wrapped.
 
 ## Backend: built for viral traffic
 
@@ -79,6 +80,22 @@ visitor ─▶ CDN (Vercel edge)        repeat visits to a shared link are answe
 
 Without these variables the app still runs, using in-memory stand-ins. That's fine on your laptop, but **not for real traffic**: each server would have its own cache and limits.
 
+### Test the real-data path without a paid key
+
+A pretend X server (`scripts/fake-x.mjs`) answers like the X API v2, including a missing account, a private account, X's rate limit and a one-off X outage. Run it, start the app pointed at it, then run the checks:
+
+```
+npm run fake-x                                                         # terminal 1
+$env:X_BEARER_TOKEN='fake-token'; $env:X_API_BASE='http://127.0.0.1:4010/2'; npm run build; npm start   # terminal 2 (PowerShell)
+npm run test:x                                                         # terminal 3
+```
+
+`X_API_BASE` is only for this test. Never set it in production.
+
+### Link previews
+
+Shared links look like `https://your-app/u/username`. When someone pastes one on X, WhatsApp, Facebook or iMessage, it shows a card with that person's CD, posts, hours on X and word of the year (`/api/og/username`, 1200×630). Previews only read Wrappeds that already exist, so they never cost X reads, and the CDN keeps finished cards for a day.
+
 ### Load test
 
 ```
@@ -98,7 +115,7 @@ On one laptop process (no CDN, no Redis), 200 people hammering the same viral li
 2. Go to https://vercel.com → **Add New… → Project** → import the `x-wrapped` repo → **Deploy**. No settings needed.
 3. In Vercel open **Project → Settings → Environment Variables**, add `DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and, for real data, `X_BEARER_TOKEN` (others from `.env.example` are optional), then **Redeploy**.
 
-Share links look like `https://your-app.vercel.app/?u=username` and open straight into that person's Wrapped.
+Share links look like `https://your-app.vercel.app/u/username` (the older `/?u=username` still works) and open straight into that person's Wrapped.
 
 ## How the code is organized
 
@@ -108,6 +125,9 @@ src/
     page.tsx              the page (checks on the server whether a key is set)
     api/wrapped/route.ts  GET /api/wrapped?username=…  → 200 the Wrapped, or 202 pending (check back)
     api/health/route.ts   GET /api/health → are the database and Redis reachable?
+    api/og/[username]/    link-preview image for shared links
+    u/[username]/page.tsx the shared link: same app + per-person preview tags
+    board/                /board: every screen side by side (design review)
   lib/
     data/index.ts         picks the data source: real X API or demo  ← swap/add sources here
     data/xapi.ts          real X API v2 adapter
@@ -122,14 +142,18 @@ src/
   components/
     App.tsx               landing → loading → story
     Landing.tsx, Loading.tsx
-    Story.tsx             the full-screen scroll sections
-    ShareSection.tsx      share card (PNG export), Share on X, native share
-    bits.tsx              small UI helpers
+    Story.tsx             the story pages (tap through, like Instagram stories)
+    ShareSection.tsx      chunky share image (PNG export), X / Instagram / Facebook buttons
+    kit.tsx               design pieces: artboard stage, CD, X-star, post panel, people list
+    Board.tsx             the /board design review page
+  lib/textures.ts         glitter + liquid backgrounds painted in the browser
 ```
 
 To add another data source, write a function that returns `RawYear` (see `types.ts`) and call it from `runFetch()` in `lib/server/pipeline.ts`.
 
-Also: `db/schema.sql` (tables), `scripts/migrate.mjs` (creates them), `scripts/loadtest.mjs` (load test).
+Also: `db/schema.sql` (tables), `scripts/migrate.mjs` (creates them), `scripts/loadtest.mjs` (load test), `scripts/fake-x.mjs` + `scripts/test-x.mjs` (real-data test).
+
+When you change what a Wrapped contains, bump `DATA_VERSION` in `compute.ts`: saved results from older versions are rebuilt on their next visit instead of being served in the old shape.
 
 ## Never commit secrets
 

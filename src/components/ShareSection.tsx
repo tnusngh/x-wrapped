@@ -56,7 +56,7 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
   const [toast, setToast] = useState("");
 
   const host = typeof window !== "undefined" ? window.location.host : "";
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/?u=${encodeURIComponent(data.profile.username)}` : "";
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/u/${encodeURIComponent(data.profile.username)}` : "";
   const crew = (data.mutualTop5.length >= 2 ? data.mutualTop5 : data.yourTop5).slice(0, 3);
   const tweet =
     `my ${data.year} on X just got remastered and i'm being xposed 💀\n\n` +

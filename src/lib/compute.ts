@@ -103,13 +103,16 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
     if (p.inReplyToUsername) bump(yours, p.inReplyToUsername);
     for (const m of new Set(p.mentions)) if (m !== p.inReplyToUsername) bump(yours, m);
   }
-  // Pick up names/avatars we learned from their posts.
+  // Pick up names/avatars we learned from their posts and from the API's user list.
+  const known = new Map<string, { name?: string; avatar?: string }>();
+  for (const p of raw.people ?? []) known.set(p.username.toLowerCase(), p);
   for (const m of raw.mentions) {
-    const hit = yours.get(m.authorUsername.toLowerCase());
-    if (hit) {
-      hit.name ??= m.authorName;
-      hit.avatar ??= m.authorAvatar;
-    }
+    const k = known.get(m.authorUsername.toLowerCase()) ?? {};
+    known.set(m.authorUsername.toLowerCase(), { name: k.name ?? m.authorName, avatar: k.avatar ?? m.authorAvatar });
+  }
+  for (const [key, hit] of yours) {
+    hit.name ??= known.get(key)?.name;
+    hit.avatar ??= known.get(key)?.avatar;
   }
 
   // Who talks to YOU: authors of posts mentioning or replying to you.
@@ -126,7 +129,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   // The one that pressed u: the week you kept replying to the same account, heated.
   const weeks = new Map<string, RawPost[]>();
   for (const p of replies) {
-    if (!p.inReplyToUsername) continue;
+    if (!p.inReplyToUsername || p.inReplyToUsername.toLowerCase() === self.toLowerCase()) continue; // replying to ur own thread doesn't count
     const wk = Math.floor(new Date(p.createdAt).getTime() / (7 * 86400_000));
     const key = `${p.inReplyToUsername.toLowerCase()}|${wk}`;
     weeks.set(key, [...(weeks.get(key) ?? []), p]);

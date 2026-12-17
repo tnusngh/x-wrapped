@@ -118,12 +118,25 @@ async function runFetch(k: Key) {
   } catch (err) {
     const code = err instanceof XApiError ? err.status : 500;
     const message = err instanceof XApiError ? err.message : "Something broke while building this Wrapped.";
-    if (code === 429) await kv.setXCooldown(15 * 60).catch(() => {}); // X said slow down: pause ALL fetches for 15 min
+    // X said slow down: pause ALL fetches until X's limit resets (or 15 min if it didn't say).
+    if (code === 429) await kv.setXCooldown(err instanceof XApiError && err.retryAfter ? err.retryAfter : 15 * 60).catch(() => {});
     if (code >= 500) console.error("[x-wrapped] fetch failed", k, err);
     await store.saveError(k, message, code).catch((e) => console.error("[x-wrapped] could not save error", e));
   } finally {
     if (k.mode === "x") await kv.releaseFetchSlot().catch(() => {});
   }
+}
+
+/** Read a finished Wrapped if we already have one. Never starts a fetch (used by link previews). */
+export async function peek(username: string, mode: Mode): Promise<Wrapped | null> {
+  const k: Key = { username: username.toLowerCase(), year: config.year, mode };
+  const ck = cacheKey(k);
+  const l = local.get(ck);
+  if (l) return l.data;
+  const cached = await kv.getCached(ck).catch(() => null);
+  if (cached) return JSON.parse(cached) as Wrapped;
+  const row = await store.get(k).catch(() => null);
+  return row?.data && (row.data.v ?? 0) >= DATA_VERSION ? row.data : null;
 }
 
 export async function health() {

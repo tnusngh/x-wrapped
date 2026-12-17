@@ -39,6 +39,7 @@ export type RawYear = {
   profile: RawProfile;
   posts: RawPost[]; // posts written by the user this year
   mentions: RawPost[]; // other people's posts that mention / reply to the user this year
+  people?: { username: string; name?: string; avatar?: string }[]; // everyone we saw, for names + profile pics
 };
 
 export type Person = {
