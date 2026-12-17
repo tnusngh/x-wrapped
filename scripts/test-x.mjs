@@ -20,6 +20,43 @@ async function wrapped(u, ip = `10.9.${Math.floor(Math.random() * 250)}.${Math.f
 }
 
 const health = await (await fetch(`${BASE}/api/health`)).json();
+const FAKE = "http://127.0.0.1:4010";
+
+// ---- Sign in with X (always) ----
+async function signIn(as) {
+  await fetch(`${FAKE}/fake/login?as=${as}`);
+  const login = await fetch(`${BASE}/api/auth/x/login`, { redirect: "manual" });
+  const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
+  const toX = await fetch(login.headers.get("location"), { redirect: "manual" });
+  const back = toX.headers.get("location");
+  const cb = await fetch(back, { redirect: "manual", headers: { cookie } });
+  return { loginStatus: login.status, cookie, back, cb: cb.status, location: cb.headers.get("location") ?? "" };
+}
+ok(health.signIn === "on", `health says Sign in with X is on (${health.signIn})`);
+const s = await signIn("signedincat");
+ok(s.loginStatus === 307 || s.loginStatus === 302, `login sends people to X (${s.loginStatus})`);
+ok(/xw_oauth=/.test(s.cookie), "login keeps the PKCE secret in a cookie");
+ok(/\/u\/signedincat\?fresh=1$/.test(s.location), `after approving, they land on their own page (${s.location})`);
+const mine = await wrapped("signedincat");
+ok(mine.status === 200 && mine.body?.mode === "x", `their REAL Wrapped is ready (status ${mine.status}, mode ${mine.body?.mode})`);
+ok(mine.body?.totals?.posts > 0, `signed-in Wrapped counted posts: ${mine.body?.totals?.posts}`);
+await new Promise((r) => setTimeout(r, 500));
+ok((await (await fetch(`${FAKE}/stats`)).json()).revoked >= 1, "the X login is revoked after building (we don't keep access)");
+const s2 = await signIn("signedincat");
+ok(/\/u\/signedincat/.test(s2.location), "signing in again reuses the saved Wrapped");
+const bad = await fetch(s2.back ?? `${BASE}/api/auth/x/callback?code=x&state=y`, { redirect: "manual" }); // no cookie
+ok(/signin=expired/.test(bad.headers.get("location") ?? ""), `login without its cookie is refused (${bad.headers.get("location")})`);
+const cancel = await fetch(`${BASE}/api/auth/x/callback?error=access_denied`, { redirect: "manual" });
+ok(/signin=cancelled/.test(cancel.headers.get("location") ?? ""), "pressing Cancel on X comes back with a friendly message");
+
+if (!health.publicLookups) {
+  const stranger = await wrapped("randomstranger");
+  ok(stranger.status === 200 && stranger.body?.mode === "demo", `typed username that never signed in → demo, costs nothing (${stranger.body?.mode})`);
+  console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
+  process.exit(failed ? 1 : 0);
+}
+
+// ---- Typed usernames fetched from X (only when X_PUBLIC_LOOKUPS=1) ----
 ok(health.xApi === "configured", `health says the X API is configured (${health.xApi})`);
 
 const a = await wrapped("buildercat");

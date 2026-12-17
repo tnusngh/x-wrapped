@@ -95,6 +95,7 @@ html, body { background: #050505; color: var(--bone); font-family: var(--font-bo
 .btn:disabled { opacity: 0.55; }
 .btn.fat { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-size: 9.5px; padding: 10px 8px; }
 .btn.fat:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.ghost { background: transparent; color: var(--bone); box-shadow: 0 0 0 1.5px var(--chrome); }
 
 /* chunky stickers for the share image */
 .chunk { display: inline-block; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }

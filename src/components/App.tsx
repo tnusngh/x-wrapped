@@ -9,10 +9,21 @@ import Story from "./Story";
 
 type State = { step: "home" } | { step: "loading"; username: string; progress: Progress } | { step: "done"; data: Wrapped } | { step: "error"; message: string };
 
-export default function App({ mode, year }: { mode: Wrapped["mode"]; year: number }) {
+// Messages for /?signin=… (where the X login sends people when something didn't work out).
+const SIGNIN_MSG: Record<string, string> = {
+  cancelled: "u backed out of the X login. no worries, try again whenever.",
+  expired: "that login took too long. tap sign in again.",
+  failed: "X didn't let us in that time. try again in a sec.",
+  private: "ur account is private 🔒 we can only wrap public ones.",
+  waitlist: "we're full for this month 😭 check back soon, we open more spots regularly.",
+  busy: "too many people pressing play rn. try again in a minute.",
+  off: "real Wrappeds aren't open yet. peek at a demo for now.",
+};
+
+export default function App({ mode, year, signIn = false }: { mode: Wrapped["mode"]; year: number; signIn?: boolean }) {
   const [state, setState] = useState<State>({ step: "home" });
 
-  async function run(raw: string) {
+  async function run(raw: string, fresh = false) {
     // Accepts a profile link (https://x.com/name, x.com/name, twitter.com/name) or a plain @name.
     const username = raw
       .trim()
@@ -25,7 +36,7 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
     window.history.replaceState(null, "", `/u/${encodeURIComponent(username)}`);
     try {
       const [data] = await Promise.all([
-        fetchWrapped(username, { onProgress: (progress) => setState({ step: "loading", username, progress }) }),
+        fetchWrapped(username, { fresh, onProgress: (progress) => setState({ step: "loading", username, progress }) }),
         new Promise((r) => setTimeout(r, 2200)), // let the loading animation breathe
       ]);
       setState({ step: "done", data });
@@ -41,16 +52,23 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
 
   // Shared links look like /u/username (or the older /?u=username): open straight into that Wrapped.
   useEffect(() => {
-    const u = window.location.pathname.match(/^\/u\/([^/?#]+)/)?.[1] ?? new URLSearchParams(window.location.search).get("u");
+    const qs = new URLSearchParams(window.location.search);
+    const msg = qs.get("signin");
+    if (msg) {
+      window.history.replaceState(null, "", "/");
+      const t = setTimeout(() => setState({ step: "error", message: SIGNIN_MSG[msg] ?? SIGNIN_MSG.failed }));
+      return () => clearTimeout(t);
+    }
+    const u = window.location.pathname.match(/^\/u\/([^/?#]+)/)?.[1] ?? qs.get("u");
     if (!u) return;
-    const t = setTimeout(() => run(u)); // deferred so React's dev double-mount doesn't fetch twice
+    const t = setTimeout(() => run(decodeURIComponent(u), qs.has("fresh"))); // deferred so React's dev double-mount doesn't fetch twice
     return () => clearTimeout(t);
   }, []);
 
   return (
     <main>
-      {state.step === "home" && <Landing mode={mode} year={year} onSubmit={run} />}
-      {state.step === "error" && <Landing mode={mode} year={year} onSubmit={run} error={state.message} />}
+      {state.step === "home" && <Landing mode={mode} year={year} signIn={signIn} onSubmit={(u) => run(u)} />}
+      {state.step === "error" && <Landing mode={mode} year={year} signIn={signIn} onSubmit={(u) => run(u)} error={state.message} />}
       {state.step === "loading" && <Loading username={state.username} progress={state.progress} />}
       {state.step === "done" && <Story data={state.data} onReset={reset} />}
     </main>

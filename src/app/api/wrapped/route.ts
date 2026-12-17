@@ -1,8 +1,7 @@
 import { after } from "next/server";
-import { modeFor } from "@/lib/server/config";
 import { kv } from "@/lib/server/kv";
-import { lookup } from "@/lib/server/pipeline";
-import { config } from "@/lib/server/config";
+import { lookup, lookupReal, type Lookup } from "@/lib/server/pipeline";
+import { config, modeFor } from "@/lib/server/config";
 
 // The background fetch runs after the response is sent; it may need a while for big accounts.
 export const maxDuration = 60;
@@ -22,12 +21,17 @@ export async function GET(request: Request) {
   if (!rl.ok) return json({ status: "limited", error: "Slow down bestie, try again in a moment.", retryAfter: rl.retryAfter }, 429, { "Retry-After": String(rl.retryAfter) });
 
   try {
-    const r = await lookup(username, modeFor(url.searchParams.get("demo") === "1"), ip, (job) => after(job));
+    const forceDemo = url.searchParams.get("demo") === "1";
+    // Public lookups off (default): a typed username shows the real Wrapped only if that person signed in
+    // with X; otherwise demo data. Nobody can spend the X budget by typing random names.
+    let r: Lookup | null = !forceDemo && !config.publicLookups ? await lookupReal(username) : null;
+    r ??= await lookup(username, modeFor(forceDemo), ip, (job) => after(job));
     switch (r.kind) {
       case "ready":
         return json(r.data, 200, {
           // The CDN keeps this answer and serves the next visitors itself; viral links barely touch the servers.
-          "Cache-Control": r.refreshing ? "no-store" : `public, max-age=0, s-maxage=${config.cdnSeconds}, stale-while-revalidate=86400`,
+          // Demo answers are only cached briefly: if that person signs in, their real one should show up fast.
+          "Cache-Control": r.refreshing ? "no-store" : `public, max-age=0, s-maxage=${r.data.mode === "demo" ? Math.min(30, config.cdnSeconds) : config.cdnSeconds}, stale-while-revalidate=${r.data.mode === "demo" ? 60 : 86400}`,
           "X-Wrapped-Source": r.source,
         });
       case "pending":

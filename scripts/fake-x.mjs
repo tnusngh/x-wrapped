@@ -3,6 +3,9 @@
 // Then run the app with X_BEARER_TOKEN=fake-token and X_API_BASE=http://127.0.0.1:4010/2.
 //
 // Special usernames: ghost (doesn't exist), privateacct (protected), ratelimited (429), flaky (one 503, then fine).
+//
+// "Sign in with X" too: run the app with X_CLIENT_ID=fake-client X_CLIENT_SECRET=fake-secret
+// X_AUTH_URL=http://127.0.0.1:4010/i/oauth2/authorize. POST /fake/login?as=name picks who "approves".
 
 import http from "node:http";
 
@@ -10,7 +13,10 @@ const PORT = Number(process.env.FAKE_X_PORT ?? 4010);
 const TOKEN = "fake-token";
 const FRIENDS = ["alexkim", "mayapatel", "jordanlee", "rohanmehta", "sarahwu", "danielcruz", "ninashah"];
 const YEAR = new Date().getUTCFullYear();
-const calls = { total: 0, byPath: {} };
+const calls = { total: 0, byPath: {}, revoked: 0 };
+let loginAs = "signedincat";
+const codes = new Map(); // code → { name, challenge }
+const readBody = (req) => new Promise((r) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => r(new URLSearchParams(b))); });
 let flakyFailed = false;
 
 const user = (name) => ({ id: `u_${name}`, username: name, name: name[0].toUpperCase() + name.slice(1), protected: name === "privateacct", profile_image_url: `https://pbs.twimg.com/profile_images/fake/${name}_normal.jpg`, public_metrics: { followers_count: 1234, following_count: 321 } });
@@ -67,7 +73,38 @@ http
     const key = url.pathname.replace(/u_\w+|by\/username\/\w+/, ":id");
     calls.byPath[key] = (calls.byPath[key] ?? 0) + 1;
     if (url.pathname === "/stats") return send(res, 200, calls);
-    if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { title: "Unauthorized" });
+
+    // --- OAuth 2.0 (Sign in with X) ---
+    if (url.pathname === "/fake/login") {
+      loginAs = url.searchParams.get("as") ?? loginAs;
+      return send(res, 200, { loginAs });
+    }
+    if (url.pathname === "/i/oauth2/authorize") {
+      const p = url.searchParams;
+      if (p.get("client_id") !== "fake-client" || p.get("code_challenge_method") !== "S256" || !p.get("scope")?.includes("tweet.read")) return send(res, 400, { error: "invalid_request" });
+      const code = `code_${Math.random().toString(36).slice(2)}`;
+      codes.set(code, { name: loginAs, challenge: p.get("code_challenge") });
+      res.writeHead(302, { location: `${p.get("redirect_uri")}?code=${code}&state=${encodeURIComponent(p.get("state"))}` });
+      return res.end();
+    }
+    if (url.pathname === "/2/oauth2/token" && req.method === "POST") {
+      return void readBody(req).then(async (b) => {
+        const basic = `Basic ${Buffer.from("fake-client:fake-secret").toString("base64")}`;
+        const c = codes.get(b.get("code"));
+        const { createHash } = await import("node:crypto");
+        const challengeOk = c && createHash("sha256").update(b.get("code_verifier") ?? "").digest("base64url") === c.challenge;
+        if (req.headers.authorization !== basic || !challengeOk) return send(res, 400, { error: "invalid_grant" });
+        codes.delete(b.get("code"));
+        send(res, 200, { token_type: "bearer", access_token: `fake-user-${c.name}`, scope: "tweet.read users.read", expires_in: 7200 });
+      });
+    }
+    if (url.pathname === "/2/oauth2/revoke" && req.method === "POST") {
+      calls.revoked++;
+      return send(res, 200, { revoked: true });
+    }
+    const auth = req.headers.authorization ?? "";
+    if (auth !== `Bearer ${TOKEN}` && !auth.startsWith("Bearer fake-user-")) return send(res, 401, { title: "Unauthorized" });
+    if (url.pathname === "/2/users/me") return send(res, 200, { data: user(auth.slice("Bearer fake-user-".length)) });
     const page = Number((url.searchParams.get("pagination_token") ?? "p0").slice(1));
 
     let m;

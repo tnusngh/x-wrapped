@@ -25,20 +25,25 @@ npm run dev
 
 Open http://localhost:3000, type any username, hit **Wrap it →**.
 
-## Turn on real X data
+## Turn on real X data: "Sign in with X"
 
-1. Go to https://developer.x.com, sign in, and create a Project + App.
-2. Pick a plan that can **read posts**. The free tier can't read timelines. Check X's current pricing first: it's paid (a monthly tier or pay-per-use credits), and every Wrapped costs reads.
-3. In your App, open **Keys and tokens** and copy the **Bearer Token**.
-4. In this folder, copy `.env.example` to `.env.local` and paste the token:
+Real Wrappeds come from **Sign in with X**: people tap the button, approve read-only access on X, and land on their own Wrapped a few seconds later. The site uses their login once to read their posts, then **revokes it** (it never stores the token). Typed usernames show a real Wrapped only if that person already signed in; otherwise demo data. So nobody can spend your X credits by typing random names.
 
-   ```
-   X_BEARER_TOKEN=AAAA...your token...
-   ```
+1. Go to https://console.x.com (X developer console), sign in, and create an App.
+2. In the App, open **User authentication settings** → **Set up**:
+   - App permissions: **Read**
+   - Type of App: **Web App, Automated App or Bot** (a confidential client)
+   - Callback URI: `https://x-wrapped-one.vercel.app/api/auth/x/callback` (and `http://localhost:3000/api/auth/x/callback` for local testing)
+   - Website URL: `https://x-wrapped-one.vercel.app`
+3. Copy the **OAuth 2.0 Client ID** and **Client Secret**. (These are different from the Bearer Token.)
+4. In Vercel → your project → **Settings → Environment Variables**, add `X_CLIENT_ID` and `X_CLIENT_SECRET`, then redeploy. Locally: put them in `.env.local`.
+5. Add a little credit in the X console (Billing). Reads are pay-per-use.
 
-5. Restart `npm run dev`. The "Demo mode" badge disappears and you get real data.
-
-**Keeping costs down:** `X_MAX_PAGES` and `X_MAX_MENTION_PAGES` in `.env.local` cap how many posts are fetched per Wrapped (defaults: 500 posts + 300 mentions). Each username is fetched from X only once and then saved in the database (see **Backend** below); set `X_MONTHLY_FETCH_BUDGET` to cap new fetches per month. You can still force demo data any time with `/api/wrapped?username=jack&demo=1`.
+**Keeping costs down (the defaults are set for a small first launch):**
+- `X_MAX_PAGES` / `X_MAX_MENTION_PAGES` cap posts read per Wrapped (defaults in `.env.example`: 200 own posts + 100 mentions).
+- `X_MONTHLY_FETCH_BUDGET` caps new Wrappeds per month. When it's used up, people see a friendly "we're full this month" message instead of costing more.
+- Each person is fetched once and saved in the database. Repeat visits, shared links and link previews cost nothing.
+- `X_PUBLIC_LOOKUPS=1` (with `X_BEARER_TOKEN`) would also fetch typed usernames from X. That costs the most; leave it off unless you mean it.
 
 **Limits of real data (worth knowing):**
 - "Time spent on X" is an **estimate** from activity. X doesn't share screen time, and the app says so.
@@ -84,15 +89,18 @@ Without these variables the app still runs, using in-memory stand-ins. That's fi
 
 ### Test the real-data path without a paid key
 
-A pretend X server (`scripts/fake-x.mjs`) answers like the X API v2, including a missing account, a private account, X's rate limit and a one-off X outage. Run it, start the app pointed at it, then run the checks:
+A pretend X server (`scripts/fake-x.mjs`) answers like the X API v2, including **Sign in with X** (authorize, token, users/me, revoke), a missing account, a private account, X's rate limit and a one-off X outage. Run it, start the app pointed at it, then run the checks:
 
 ```
 npm run fake-x                                                         # terminal 1
-$env:X_BEARER_TOKEN='fake-token'; $env:X_API_BASE='http://127.0.0.1:4010/2'; npm run build; npm start   # terminal 2 (PowerShell)
+# terminal 2 (PowerShell):
+$env:X_CLIENT_ID='fake-client'; $env:X_CLIENT_SECRET='fake-secret'; $env:X_AUTH_URL='http://127.0.0.1:4010/i/oauth2/authorize'
+$env:X_API_BASE='http://127.0.0.1:4010/2'; $env:X_BEARER_TOKEN='fake-token'; $env:X_PUBLIC_LOOKUPS='1'   # last line optional: also tests typed lookups
+npm run build; npm start
 npm run test:x                                                         # terminal 3
 ```
 
-`X_API_BASE` is only for this test. Never set it in production.
+`X_API_BASE` and `X_AUTH_URL` are only for this test. Never set them in production.
 
 ### Link previews
 

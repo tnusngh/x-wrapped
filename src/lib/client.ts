@@ -5,8 +5,8 @@ export type Progress = "starting" | "building" | "queued";
 
 export class WrappedError extends Error {}
 
-export async function fetchWrapped(username: string, opts: { demo?: boolean; onProgress?: (p: Progress) => void; signal?: AbortSignal } = {}): Promise<Wrapped> {
-  const qs = `username=${encodeURIComponent(username)}${opts.demo ? "&demo=1" : ""}`;
+export async function fetchWrapped(username: string, opts: { demo?: boolean; fresh?: boolean; onProgress?: (p: Progress) => void; signal?: AbortSignal } = {}): Promise<Wrapped> {
+  const qs = `username=${encodeURIComponent(username)}${opts.demo ? "&demo=1" : ""}${opts.fresh ? `&fresh=${Date.now()}` : ""}`;
   const deadline = Date.now() + 3 * 60_000; // give up after 3 minutes
   let failures = 0;
 

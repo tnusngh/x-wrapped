@@ -13,6 +13,16 @@ export const config = {
   redisToken: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "",
   xToken: process.env.X_BEARER_TOKEN || "",
 
+  // "Sign in with X" (OAuth 2.0). People wrap their OWN account with their own login, which X bills
+  // as cheaper "owned reads". Client ID/Secret come from the X developer console (User authentication settings).
+  xClientId: process.env.X_CLIENT_ID || "",
+  xClientSecret: process.env.X_CLIENT_SECRET || "",
+  // Off (default): typed usernames never cost X reads. They show a real Wrapped only if that person
+  // already signed in, otherwise demo data. "1" = typed usernames fetch from X with X_BEARER_TOKEN (costly).
+  publicLookups: process.env.X_PUBLIC_LOOKUPS === "1",
+  // Public address of the site, used for the X login callback. Optional: defaults to the request's own origin.
+  siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
+
   // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
   leaseSeconds: num(process.env.FETCH_LEASE_SECONDS, 90),
   // A finished Wrapped is refreshed in the background after this many hours (old data keeps being served meanwhile).
@@ -38,4 +48,5 @@ export const config = {
 };
 
 export type Mode = "demo" | "x";
-export const modeFor = (forceDemo: boolean): Mode => (!forceDemo && config.xToken ? "x" : "demo");
+export const modeFor = (forceDemo: boolean): Mode => (!forceDemo && config.xToken && config.publicLookups ? "x" : "demo");
+export const signInEnabled = () => Boolean(config.xClientId);

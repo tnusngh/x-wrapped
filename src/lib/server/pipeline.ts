@@ -142,9 +142,9 @@ async function start(k: Key, schedule: Schedule, isNew: boolean): Promise<"start
   }
 }
 
-async function runFetch(k: Key) {
+async function runFetch(k: Key, token = config.xToken) {
   try {
-    const raw = k.mode === "x" ? await getXYear(k.username, k.year, config.xToken) : await getDemoYear(k.username, k.year);
+    const raw = k.mode === "x" ? await getXYear(k.username, k.year, token) : await getDemoYear(k.username, k.year);
     const data = computeWrapped(raw, k.mode);
     data.yapperRank = await kv.rankYapper(`${k.mode}:${k.year}`, k.username, data.totals.posts).catch(() => null);
     await store.saveReady(k, data);
@@ -162,6 +162,60 @@ async function runFetch(k: Key) {
   }
 }
 
+/**
+ * Typed usernames when public lookups are off: the real Wrapped that person made by signing in, if any.
+ * Never fetches from X, so it never costs anything. null = nobody signed in as them → show demo data.
+ */
+export async function lookupReal(username: string): Promise<Lookup | null> {
+  const k: Key = { username: username.toLowerCase(), year: config.year, mode: "x" };
+  const ck = cacheKey(k);
+  const l = local.get(ck);
+  if (l && Date.now() - l.at < LOCAL_MS) return { kind: "ready", data: l.data, source: "memory", refreshing: false };
+  const cached = await kv.getCached(ck).catch(() => null);
+  if (cached) {
+    const data = JSON.parse(cached) as Wrapped;
+    rememberLocal(ck, data);
+    return { kind: "ready", data, source: "redis", refreshing: false };
+  }
+  const row = await store.get(k);
+  if (!row) return null;
+  const fresh = row.data && (row.data.v ?? 0) >= DATA_VERSION;
+  if (fresh && row.status === "ready") {
+    rememberLocal(ck, row.data!);
+    await kv.setCached(ck, JSON.stringify(row.data)).catch(() => {});
+    return { kind: "ready", data: row.data!, source: "db", refreshing: false };
+  }
+  if (fresh && row.status === "pending") return { kind: "ready", data: row.data!, source: "db", refreshing: true };
+  if (row.status === "pending") return { kind: "pending", retryAfter: POLL, queued: false }; // their first build is running
+  return null;
+}
+
+/**
+ * "Sign in with X": build the signed-in person's own Wrapped with THEIR token (in the background).
+ *   exists   → already have a fresh one, nothing spent
+ *   started  → building (or already building)
+ *   busy     → too many builds right now / retry pause after an error
+ *   waitlist → this month's budget of new Wrappeds is used up
+ */
+export async function startSignedIn(username: string, token: string, schedule: Schedule): Promise<"exists" | "started" | "busy" | "waitlist"> {
+  const k: Key = { username: username.toLowerCase(), year: config.year, mode: "x" };
+  const row = await store.get(k);
+  if (row?.status === "ready" && row.data && (row.data.v ?? 0) >= DATA_VERSION && !row.stale) return "exists";
+  if (row?.status === "pending") return "started";
+  if (!(await kv.acquireFetchSlot())) return "busy";
+  let handedOff = false;
+  try {
+    if (!row?.data && !(await kv.spendBudget())) return "waitlist"; // only brand-new Wrappeds count toward the budget
+    if (!(await store.claim(k))) return "busy";
+    handedOff = true;
+    local.delete(cacheKey(k));
+    schedule(() => runFetch(k, token));
+    return "started";
+  } finally {
+    if (!handedOff) await kv.releaseFetchSlot();
+  }
+}
+
 /** Read a finished Wrapped if we already have one. Never starts a fetch (used by link previews). */
 export async function peek(username: string, mode: Mode): Promise<Wrapped | null> {
   const k: Key = { username: username.toLowerCase(), year: config.year, mode };
@@ -176,5 +230,5 @@ export async function peek(username: string, mode: Mode): Promise<Wrapped | null
 
 export async function health() {
   const [db, cache] = await Promise.all([store.ping().catch(() => false), kv.ping().catch(() => false)]);
-  return { ok: db && cache, database: { kind: store.kind, ok: db }, cache: { kind: kv.kind, ok: cache }, xApi: config.xToken ? "configured" : "demo mode" };
+  return { ok: db && cache, database: { kind: store.kind, ok: db }, cache: { kind: kv.kind, ok: cache }, xApi: config.xToken ? "configured" : "demo mode", signIn: config.xClientId ? "on" : "off", publicLookups: config.publicLookups };
 }

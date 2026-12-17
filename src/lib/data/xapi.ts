@@ -1,8 +1,8 @@
 // REAL data source: the official X API v2. Used automatically when X_BEARER_TOKEN is set in .env.local.
 // Docs: https://docs.x.com/x-api
 //
-// Cost control: every page of 100 posts is a billed read. X_MAX_PAGES (default 5 = up to 500 of the
-// user's posts) and X_MAX_MENTION_PAGES (default 3 = up to 300 mentions) cap how much one Wrapped can cost.
+// Cost control: every page of 100 posts is a billed read. X_MAX_PAGES (default 2 = up to 200 of the
+// user's posts) and X_MAX_MENTION_PAGES (default 1 = up to 100 mentions) cap how much one Wrapped can cost.
 
 import type { RawPost, RawYear } from "../types";
 
@@ -116,8 +116,8 @@ function toRaw(t: XTweet, users: Map<string, XUser>, fallbackAuthor?: XUser, med
 }
 
 export async function getXYear(username: string, year: number, token: string): Promise<RawYear> {
-  const maxPages = Number(process.env.X_MAX_PAGES ?? 5);
-  const maxMentionPages = Number(process.env.X_MAX_MENTION_PAGES ?? 3);
+  const maxPages = Number(process.env.X_MAX_PAGES ?? 2);
+  const maxMentionPages = Number(process.env.X_MAX_MENTION_PAGES ?? 1);
 
   const lookup = await x<{ data?: XUser; errors?: unknown[] }>(
     `/users/by/username/${encodeURIComponent(username)}?user.fields=name,username,profile_image_url,public_metrics,protected`,
