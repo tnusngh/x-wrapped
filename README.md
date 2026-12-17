@@ -36,7 +36,7 @@ Open http://localhost:3000, type any username, hit **Wrap it →**.
 
 5. Restart `npm run dev`. The "Demo mode" badge disappears and you get real data.
 
-**Keeping costs down:** `X_MAX_PAGES` and `X_MAX_MENTION_PAGES` in `.env.local` cap how many posts are fetched per Wrapped (defaults: 500 posts + 300 mentions). Results are also cached in memory for an hour per username. You can still force demo data any time with `/api/wrapped?username=jack&demo=1`.
+**Keeping costs down:** `X_MAX_PAGES` and `X_MAX_MENTION_PAGES` in `.env.local` cap how many posts are fetched per Wrapped (defaults: 500 posts + 300 mentions). Each username is fetched from X only once and then saved in the database (see **Backend** below); set `X_MONTHLY_FETCH_BUDGET` to cap new fetches per month. You can still force demo data any time with `/api/wrapped?username=jack&demo=1`.
 
 **Limits of real data (worth knowing):**
 - "Time spent on X" is an **estimate** from activity. X doesn't share screen time, and the app says so.
@@ -47,11 +47,56 @@ Open http://localhost:3000, type any username, hit **Wrap it →**.
 - The Facebook button shares the page link, so it only shows a preview once the app is deployed (not on localhost).
 - X only returns about the last 3,200 posts of an account, and private accounts can't be read.
 
+## Backend: built for viral traffic
+
+Every visit goes through the cheapest layer that can answer it. The X API is only called once per username:
+
+```
+visitor ─▶ CDN (Vercel edge)        repeat visits to a shared link are answered here, never reach the servers
+        ─▶ server memory (30 s)     a hot username is served without any network call
+        ─▶ Redis (Upstash)          shared cache for all servers + rate limits + X fetch slots + monthly budget
+        ─▶ Postgres (Neon)          the permanent copy of every Wrapped, and the job record of every fetch
+        ─▶ X API                    only for a brand-new username, in the background
+```
+
+- **One fetch per username, no matter how many people ask.** A single atomic database statement (`claim()` in `src/lib/server/db.ts`) decides which server fetches a username. Everyone else gets "pending" and checks back every 1.5 s.
+- **Nobody waits on a slow request.** A new username answers `202 pending` at once; the fetch runs after the response (`after()`), and the browser checks back until it's ready.
+- **Crashes heal themselves.** A fetch holds a 90-second lease. If a server dies mid-fetch, the next request takes the job over. Failed fetches retry after a pause (up to 5 times).
+- **X is protected.** At most `X_MAX_CONCURRENT_FETCHES` fetches run at once across all servers. If X answers "rate limited", every fetch pauses for 15 minutes and people see "in the queue" instead of an error.
+- **Your bill is protected.** `X_MONTHLY_FETCH_BUDGET` caps new fetches per month; after that people see a waitlist message, not a broken page. Usage per month is recorded in the `x_usage` table.
+- **Spam is blocked.** Per visitor: 120 requests/minute and 15 new usernames per 10 minutes (both configurable).
+- **Old data refreshes quietly.** After 7 days a Wrapped is re-fetched in the background while the old one keeps being served.
+
+### Set it up (about 10 minutes, free tiers)
+
+1. **Database:** create a free project at https://neon.tech, copy the **pooled** connection string into `.env.local` as `DATABASE_URL`, then run:
+   ```
+   npm run db:migrate
+   ```
+2. **Redis:** create a free database at https://upstash.com, copy **UPSTASH_REDIS_REST_URL** and **UPSTASH_REDIS_REST_TOKEN** into `.env.local`.
+3. On Vercel, add the same three variables under **Settings → Environment Variables** and redeploy. (Vercel's Storage tab can also create Neon and Upstash for you and fill these in.)
+4. Check it: open `/api/health`. It shows `"kind": "postgres"` and `"kind": "redis"` when both are connected.
+
+Without these variables the app still runs, using in-memory stand-ins. That's fine on your laptop, but **not for real traffic**: each server would have its own cache and limits.
+
+### Load test
+
+```
+npm run build
+npm start
+npm run loadtest                                   # in a second terminal
+npm run loadtest -- https://your-app.vercel.app 500 30
+```
+
+On one laptop process (no CDN, no Redis), 200 people hammering the same viral link for 15 seconds got **5,512 answers, 0 failures**. In production the CDN answers most of those requests before they reach a server, and Vercel adds servers as traffic grows. Brand-new usernames are slower by design: they're capped by how fast X lets you read.
+
+**The real ceiling is the X API, not the servers.** Servers, Redis and Postgres scale to millions of visits. Each new username costs X reads, and X's rate limits and pricing decide how many new Wrappeds per hour and per month you can afford. Check X's current plans before launch, and set `X_MONTHLY_FETCH_BUDGET`.
+
 ## Deploy to Vercel (free)
 
 1. Push this repo to GitHub (already done if you're reading this on GitHub).
 2. Go to https://vercel.com → **Add New… → Project** → import the `x-wrapped` repo → **Deploy**. No settings needed.
-3. Real data: in Vercel open **Project → Settings → Environment Variables**, add `X_BEARER_TOKEN` (and optionally the others from `.env.example`), then **Redeploy**.
+3. In Vercel open **Project → Settings → Environment Variables**, add `DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and, for real data, `X_BEARER_TOKEN` (others from `.env.example` are optional), then **Redeploy**.
 
 Share links look like `https://your-app.vercel.app/?u=username` and open straight into that person's Wrapped.
 
@@ -61,11 +106,17 @@ Share links look like `https://your-app.vercel.app/?u=username` and open straigh
 src/
   app/
     page.tsx              the page (checks on the server whether a key is set)
-    api/wrapped/route.ts  GET /api/wrapped?username=…  → the Wrapped as JSON
+    api/wrapped/route.ts  GET /api/wrapped?username=…  → 200 the Wrapped, or 202 pending (check back)
+    api/health/route.ts   GET /api/health → are the database and Redis reachable?
   lib/
     data/index.ts         picks the data source: real X API or demo  ← swap/add sources here
     data/xapi.ts          real X API v2 adapter
     data/demo.ts          fake-data generator for demo mode
+    server/config.ts      every backend setting (from .env)
+    server/db.ts          Postgres store + atomic job claim (in-memory fallback for dev)
+    server/kv.ts          Redis cache, rate limits, X fetch slots, monthly budget (in-memory fallback)
+    server/pipeline.ts    the lookup flow: memory → Redis → Postgres → background X fetch
+    client.ts             browser side: asks, then checks back until the Wrapped is ready
     compute.ts            turns raw posts into stats + persona (shared by all sources)
     types.ts              data shapes
   components/
@@ -76,7 +127,9 @@ src/
     bits.tsx              small UI helpers
 ```
 
-To add another data source (a different API, a database…), write a function that returns `RawYear` (see `types.ts`) and plug it into `lib/data/index.ts`. Nothing else changes.
+To add another data source, write a function that returns `RawYear` (see `types.ts`) and call it from `runFetch()` in `lib/server/pipeline.ts`.
+
+Also: `db/schema.sql` (tables), `scripts/migrate.mjs` (creates them), `scripts/loadtest.mjs` (load test).
 
 ## Never commit secrets
 

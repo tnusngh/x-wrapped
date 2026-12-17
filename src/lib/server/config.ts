@@ -1,0 +1,37 @@
+// Every tuning knob for the backend, read once from the environment (see .env.example).
+// Defaults are safe for local development: no database or Redis needed.
+
+const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) ? Number(v) : d);
+
+export const config = {
+  year: num(process.env.WRAPPED_YEAR, 2026),
+
+  // Services. Each is optional: without it the app falls back to in-memory versions (fine for dev, not for prod).
+  databaseUrl: process.env.DATABASE_URL || "",
+  redisUrl: process.env.UPSTASH_REDIS_REST_URL || "",
+  redisToken: process.env.UPSTASH_REDIS_REST_TOKEN || "",
+  xToken: process.env.X_BEARER_TOKEN || "",
+
+  // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
+  leaseSeconds: num(process.env.FETCH_LEASE_SECONDS, 90),
+  // A finished Wrapped is refreshed in the background after this many hours (old data keeps being served meanwhile).
+  refreshAfterHours: num(process.env.REFRESH_AFTER_HOURS, 24 * 7),
+  // A failed fetch can be retried after this many seconds, up to maxAttempts times.
+  retryAfterErrorSeconds: num(process.env.RETRY_AFTER_ERROR_SECONDS, 120),
+  maxAttempts: num(process.env.MAX_FETCH_ATTEMPTS, 5),
+
+  // Protecting the X API (the expensive, rate-limited part).
+  maxConcurrentFetches: num(process.env.X_MAX_CONCURRENT_FETCHES, 25), // across ALL servers
+  monthlyFetchBudget: num(process.env.X_MONTHLY_FETCH_BUDGET, 0), // new Wrappeds per month from X; 0 = no limit
+
+  // Protecting the site from spam (per visitor IP).
+  newLookupsPerIpPer10Min: num(process.env.RATE_NEW_LOOKUPS_PER_10MIN, 15),
+  requestsPerIpPerMin: num(process.env.RATE_REQUESTS_PER_MIN, 120),
+
+  // Caching: how long a finished Wrapped lives in Redis, and how long the CDN may serve it without asking.
+  redisTtlSeconds: num(process.env.CACHE_TTL_SECONDS, 60 * 60 * 6),
+  cdnSeconds: num(process.env.CDN_CACHE_SECONDS, 300),
+};
+
+export type Mode = "demo" | "x";
+export const modeFor = (forceDemo: boolean): Mode => (!forceDemo && config.xToken ? "x" : "demo");

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X Wrapped — Acidgrafix screens</title>
+<meta name="claude:search" content="A design review board showing every screen of the X Wrapped story app redesigned in the Acidgrafix neo-grunge style. Fifteen phone mockups side by side with chrome type, holographic CDs, spec sheets, starburst stickers and lilac accents, each with a short note. Like a moodboard or Figma frame overview for a Spotify-Wrapped-style year-in-review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Geist:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#0a0a0a;--ink2:#1a1a1a;--bone:#ecebe4;--chrome:#c9ccd1;--chrome5:#8b9097;--acid:#c9b8ff;--hazard:#ff4d1a;--magenta:#ff2bd6;--cobalt:#2b3cff}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:1400px 3210px;margin:0}
+@media print{body{width:1400px}.spin{animation:none}}
+body{margin:0;background:linear-gradient(rgba(201,184,255,.06) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(201,184,255,.06) 1px,transparent 1px) 0 0/32px 32px,#050505;color:var(--bone);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1400px;margin:0 auto;padding:40px 24px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+h1{margin:0;font:900 clamp(40px,7vw,88px)/.9 Unbounded,sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+.sub{margin:12px 0 0;max-width:60ch;color:#b9bcc2}
+.meta{font:700 11px/1.6 "Space Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--chrome5);text-align:right}
+.meta b{color:var(--acid)}
+.palette{max-width:1400px;margin:18px auto 0;padding:0 24px;display:flex;flex-wrap:wrap;gap:8px}
+.palette span{font:700 10px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase;padding:8px 12px;border:1.5px solid #333}
+.board{max-width:1400px;margin:0 auto;padding:28px 24px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 28px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+figcaption{width:250px;font-size:13.5px;color:#b9bcc2;line-height:1.45}
+figcaption b{display:block;font:700 11px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--acid);margin-bottom:3px}
+footer{max-width:1400px;margin:0 auto;padding:0 24px 48px;color:var(--chrome5);font-size:13px}
+
+/* kit */
+.display{font-family:Unbounded,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:.92}
+.gothic{font-family:UnifrakturMaguntia,serif;line-height:1}
+.mono{font-family:"Space Mono",monospace}
+.lab{font:700 7.5px "Space Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--chrome5)}
+.chrome{background:linear-gradient(180deg,#fff 0%,#d9dce0 28%,#7d838b 49%,#f4f5f7 51%,#9aa0a8 72%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+.acidt{color:var(--acid);text-shadow:0 0 14px rgba(201,184,255,.35)}
+.disc{position:relative;border-radius:50%;aspect-ratio:1;background:radial-gradient(circle,transparent 0 17%,rgba(0,0,0,.5) 17.5% 18.5%,transparent 19%),repeating-radial-gradient(circle,rgba(255,255,255,.09) 0 1px,transparent 1px 4px),conic-gradient(from 20deg,#c9ccd1,#f5b3ff,#a9f0ff,#e8ffa3,#ffc49a,#c9ccd1,#b9b3ff,#a9fff0,#c9ccd1);box-shadow:0 0 0 2px var(--chrome),0 18px 30px -10px rgba(0,0,0,.8)}
+.disc i{position:absolute;inset:24%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#f6dccb 0 17%,transparent 18%),radial-gradient(ellipse 46% 30% at 50% 100%,#f6dccb 0 99%,transparent 100%),linear-gradient(160deg,#c9b8f5,#ff9ec9);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.75),0 0 0 4px rgba(255,255,255,.12)}
+.disc i.blank{background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.disc i::after{content:"";position:absolute;inset:44%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85),rgba(201,204,209,.35));box-shadow:0 0 0 1px rgba(255,255,255,.9)}
+.spin{animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.spec{background:var(--bone);color:var(--ink);padding:10px 12px;font:10px/1.5 "Space Mono",monospace;text-align:left;width:100%}
+.spec .r{display:flex;justify-content:space-between}
+.spec hr{border:0;border-top:1.5px dashed rgba(10,10,10,.45);margin:6px 0}
+.bar{height:22px;background:repeating-linear-gradient(90deg,#0a0a0a 0 2px,transparent 2px 4px,#0a0a0a 4px 7px,transparent 7px 8px,#0a0a0a 8px 9px,transparent 9px 12px)}
+.burst{display:grid;place-items:center;text-align:center;aspect-ratio:1;clip-path:polygon(50% 0%,59% 13%,75% 7%,76% 24%,93% 25%,87% 41%,100% 50%,87% 59%,93% 75%,76% 76%,75% 93%,59% 87%,50% 100%,41% 87%,25% 93%,24% 76%,7% 75%,13% 59%,0% 50%,13% 41%,7% 25%,24% 24%,25% 7%,41% 13%);background:var(--acid);color:var(--ink);font:900 11px/1 Unbounded,sans-serif;text-transform:uppercase}
+.burst.h{background:var(--hazard)}.burst.m{background:var(--magenta)}
+.tag{display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--chrome);padding:3px 6px;font:700 7.5px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--bone);background:var(--ink)}
+.tag b{background:var(--acid);color:var(--ink);padding:0 3px}
+.post{background:var(--ink2);border:1.5px solid var(--chrome);padding:10px;text-align:left;width:100%;position:relative}
+.post .m{font:9px "Space Mono",monospace;color:var(--chrome5);letter-spacing:.1em;text-transform:uppercase}
+.post p{margin:6px 0;font-size:12px;line-height:1.35;color:var(--bone)}
+.post .k{display:flex;gap:10px;border-top:1px dashed var(--chrome5);padding-top:5px;font:9px "Space Mono",monospace;color:var(--acid)}
+.brk{position:relative}.brk::before{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--chrome),var(--chrome)) top left/10px 1.5px no-repeat,linear-gradient(var(--chrome),var(--chrome)) top left/1.5px 10px no-repeat,linear-gradient(var(--chrome),var(--chrome)) top right/10px 1.5px no-repeat,linear-gradient(var(--chrome),var(--chrome)) top right/1.5px 10px no-repeat,linear-gradient(var(--chrome),var(--chrome)) bottom left/10px 1.5px no-repeat,linear-gradient(var(--chrome),var(--chrome)) bottom left/1.5px 10px no-repeat,linear-gradient(var(--chrome),var(--chrome)) bottom right/10px 1.5px no-repeat,linear-gradient(var(--chrome),var(--chrome)) bottom right/1.5px 10px no-repeat}
+.btn{display:flex;justify-content:center;align-items:center;padding:9px 10px;border-radius:2px;font:800 9px Unbounded,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:var(--acid);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 0 0 3px var(--acid)}
+.btn.g{background:transparent;color:var(--bone);box-shadow:inset 0 0 0 1.5px var(--chrome)}
+.tape{height:12px;width:120%;background:repeating-linear-gradient(-45deg,var(--acid) 0 8px,var(--ink) 8px 16px)}
+.tl{width:100%;display:flex;flex-direction:column;gap:5px;text-align:left}
+.tl div{display:grid;grid-template-columns:22px 26px minmax(0,1fr) auto;gap:7px;align-items:center;border-bottom:1px solid rgba(201,204,209,.25);padding:4px 0;font-size:11px}
+.tl .n{font:700 9px "Space Mono",monospace;color:var(--chrome5)}
+.tl .a{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:900 11px Unbounded,sans-serif;color:var(--ink);background:var(--chrome)}
+.tl small{display:block;font:8.5px "Space Mono",monospace;color:var(--chrome5)}
+.tl .c{font:700 10px "Space Mono",monospace;color:var(--acid)}
+
+/* backgrounds */
+.b-tech{background:linear-gradient(rgba(201,184,255,.1) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(201,184,255,.1) 1px,transparent 1px) 0 0/24px 24px,var(--ink)}
+.b-chrome{background:linear-gradient(170deg,#f7f8fa 0%,#9ba1a9 30%,#e9ebee 46%,#5f656d 52%,#d7dade 70%,#8e949c 100%)}
+.b-spiral{background:repeating-conic-gradient(from 0deg at 50% 55%,var(--hazard) 0 7.5deg,var(--bone) 7.5deg 15deg)}
+.b-holo{background:conic-gradient(from 210deg at 30% 30%,#c9ccd1,#f5b3ff,#a9f0ff,#e8ffa3,#ffc49a,#c9ccd1)}
+.b-op{background:repeating-radial-gradient(circle at 50% 40%,var(--ink) 0 8px,var(--bone) 8px 16px)}
+.b-cobalt{background:radial-gradient(rgba(236,235,228,.28) 30%,transparent 32%) 0 0/9px 9px,var(--cobalt)}
+.b-acid{background:radial-gradient(rgba(10,10,10,.16) 30%,transparent 32%) 0 0/8px 8px,radial-gradient(circle at 50% 40%,#ff7ac6,#ff1f8f 75%)}
+.b-mag{background:linear-gradient(rgba(10,10,10,.14) 1px,transparent 1px) 0 0/100% 5px,var(--magenta)}
+.b-bone{background:var(--bone)}
+.b-lilac{background:linear-gradient(170deg,#f6f1ff 0%,#c9b8f5 30%,#efe8ff 46%,#9d86d9 52%,#e2d8fb 70%,#b7a3ee 100%)}
+.b-ink{background:var(--ink)}
+.b-alert{background:repeating-linear-gradient(0deg,rgba(255,77,26,.12) 0 2px,transparent 2px 5px),radial-gradient(circle at 50% 45%,#3a0d04,#0a0a0a 70%)}
+.b-scan{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),var(--ink)}
+
+/* phone */
+.ph{width:250px;height:520px;border-radius:24px;overflow:hidden;position:relative;box-shadow:0 0 0 2px #2c2c2c,0 0 0 6px #0f0f0f,0 26px 40px -18px #000}
+.ph::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.bars{position:absolute;top:9px;left:10px;right:10px;display:flex;gap:2px;z-index:6}
+.bars i{flex:1;height:3px;border-radius:9px;background:rgba(139,144,151,.5)}.bars i.on{background:var(--acid)}
+.top{position:absolute;top:18px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;z-index:6}
+.pill{display:flex;align-items:center;gap:5px;background:var(--ink);border:1.5px solid var(--chrome);padding:2px 7px 2px 2px;font:700 8.5px "Space Mono",monospace;color:var(--bone)}
+.pill i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#f6dccb 0 17%,transparent 18%),radial-gradient(ellipse 46% 30% at 50% 100%,#f6dccb 0 99%,transparent 100%),linear-gradient(160deg,#c9b8f5,#ff9ec9);box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+.x{width:20px;height:20px;border:1.5px solid var(--chrome);background:var(--ink);color:var(--bone);display:grid;place-items:center;font:700 9px "Space Mono",monospace}
+.pg{position:absolute;inset:0;padding:52px 18px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.cn{position:absolute;z-index:5}
+.cn.bl{bottom:9px;left:10px}.cn.br{bottom:9px;right:10px}
+.chunk{display:inline-block;background:#fff;color:#0a0a0a;border:3px solid #0a0a0a;box-shadow:4px 4px 0 #0a0a0a}
+.tile{background:#fff;color:#0a0a0a;border:2.5px solid #0a0a0a;box-shadow:3px 3px 0 #0a0a0a;padding:5px 7px;text-align:left}
+.tile small{display:block;font:700 6.5px "Space Mono",monospace;letter-spacing:.12em}
+.tile b{display:block;font:900 17px/1.1 Unbounded,sans-serif;margin-top:2px}
+.btn.fat{border:2.5px solid #0a0a0a;box-shadow:3px 3px 0 #0a0a0a;font-size:9.5px;padding:10px 8px}
+.glass{width:100%;background:rgba(14,8,20,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);padding:10px 12px}
+.dk{color:var(--ink)}.dk .lab{color:#3a3d42}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+@media (max-width:560px){header{grid-template-columns:1fr}.meta{text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="chrome">X Wrapped</span><br><span class="gothic" style="font-weight:400;text-transform:none;font-size:.8em;color:var(--acid)">Acidgrafix</span></h1>
+    <p class="sub">Every screen of the redesign on one board: your year on X pressed onto a limited-edition CD. Pages are “tracks”, the receipt becomes a spec sheet, the polaroid becomes a holographic disc with your profile picture as its label. Copy stays Gen Z. Judge the set, then tell me what to change before I build it.</p>
+  </div>
+  <div class="meta">Vol.01 · design review<br>16 frames · <b>mobile first</b><br>sample data for @enoughtanu</div>
+</header>
+<div class="palette">
+  <span style="background:#0a0a0a">Ink #0a0a0a</span><span style="background:#ecebe4;color:#0a0a0a">Bone #ecebe4</span><span style="background:#c9ccd1;color:#0a0a0a">Chrome #c9ccd1</span><span style="background:#c9b8ff;color:#0a0a0a">Lilac #c9b8ff</span><span style="background:#ff4d1a;color:#0a0a0a">Hazard #ff4d1a</span><span style="background:#ff2bd6;color:#0a0a0a">Magenta #ff2bd6</span><span style="background:#2b3cff">Cobalt #2b3cff</span>
+  <span>Unbounded · display</span><span class="gothic" style="font-size:15px;letter-spacing:0;text-transform:none">UnifrakturMaguntia · accent</span><span>Space Mono · labels</span><span style="font-family:Geist;letter-spacing:0;text-transform:none">Geist · body</span><span id="starchip" style="display:inline-flex;align-items:center;gap:8px">X-star sticker</span>
+</div>
+
+<main class="board" id="board"></main>
+<footer>Sample numbers and names are demo data. Avatars show as an initial here; in the app they are the real X profile picture.</footer>
+
+<script>
+{
+const total = 13;
+const chrome = (n, bg = "b-ink") => `<div class="bars">${Array.from({length: total}, (_, i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>
+  <div class="top"><span class="pill"><i></i>@enoughtanu ↗</span><span class="x">✕</span></div>`;
+
+// Glitter / liquid textures, painted on a canvas: domain-warped swirls mapped to a palette, glossy ridges, glitter specks and star glints
+const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const texture = ({ stops, seed = 1, freq = 1, warp = 1.4, shine = .55, glitter = .03, glints = 5, dark = 0, angle = .6 }) => {
+  const W = 500, H = 1040, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x2 = c.getContext("2d"), img = x2.createImageData(W, H), d = img.data, P = stops.map(hex), n = P.length - 1;
+  let r = seed * 9301 + 49297; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = (x / W) * 3 * freq, v = (y / H) * 3 * freq;
+    const a = Math.sin(v * 2.1 + Math.sin(u * 1.7 + seed) * 1.6 * warp);
+    const b = Math.sin(u * 2.3 + Math.sin(v * 1.3 + seed * 2) * 1.8 * warp + a * 1.2);
+    const t = (Math.sin((u * angle + v) * 1.4 + a * 2.2 + b * 1.6) + 1) / 2;
+    const f = t * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
+    const g = Math.pow(Math.abs(Math.sin((u - v) * 2.6 + a * 3 + b * 2)), 28) * shine;
+    const o = (y * W + x) * 4;
+    for (let ch = 0; ch < 3; ch++) { let val = P[i][ch] * (1 - k) + P[i + 1][ch] * k; val += (255 - val) * g; d[o + ch] = val * (1 - dark); }
+    d[o + 3] = 255;
+  }
+  x2.putImageData(img, 0, 0);
+  const specks = W * H * glitter / 4;
+  for (let i = 0; i < specks; i++) {
+    const s = rnd() < .85 ? 1 : 2, l = 70 + rnd() * 30, hue = rnd() * 360;
+    x2.fillStyle = `hsla(${hue},100%,${l}%,${.35 + rnd() * .6})`; x2.fillRect(rnd() * W, rnd() * H, s, s);
+  }
+  for (let i = 0; i < glints; i++) {
+    const gx = rnd() * W, gy = rnd() * H, R = 10 + rnd() * 22;
+    const gr = x2.createRadialGradient(gx, gy, 0, gx, gy, R); gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(.25, "rgba(255,250,230,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    x2.fillStyle = gr; x2.fillRect(gx - R, gy - R, R * 2, R * 2);
+    x2.fillStyle = "rgba(255,255,255,.85)"; x2.fillRect(gx - R * 1.6, gy - .75, R * 3.2, 1.5); x2.fillRect(gx - .75, gy - R * 1.6, 1.5, R * 3.2);
+  }
+  return c.toDataURL("image/jpeg", .86);
+};
+const TEX = {
+  neon:   { stops: ["#ff0f7b", "#ff5f1f", "#ffb800", "#ff2bd6", "#ff0f7b"], seed: 3, glitter: .006, glints: 3, shine: .7, warp: 1.8 },
+  purple: { stops: ["#1d0742", "#5a1fc0", "#a77bff", "#f1d9ff", "#7b3df0", "#2a0b5e"], seed: 5, glitter: .05, glints: 7, shine: .8 },
+  soft:   { stops: ["#fff4ec", "#fbd9e6", "#efe4ff", "#ffe9d2", "#fff4ec"], seed: 2, glitter: .018, glints: 3, shine: .35, warp: 1.2 },
+  dark:   { stops: ["#2b0a2e", "#7a1240", "#c8325e", "#e8673a", "#1f6f72", "#2b0a2e"], seed: 7, glitter: .07, glints: 6, shine: .45, dark: .38, warp: 1.6 },
+  night:  { stops: ["#08060f", "#1a1238", "#2d1b5c", "#120c24", "#08060f"], seed: 4, glitter: .02, glints: 3, shine: .25 },
+  swirl:  { stops: ["#ff9ac8", "#ffb36b", "#ffd36e", "#ff7ab8", "#f9a0d9"], seed: 8, glitter: .03, glints: 5, shine: .6, warp: 2.1, freq: 1.2 },
+  molten: { stops: ["#7a1a00", "#e0400a", "#ff8a00", "#ffc23d", "#ff6a00", "#9e2400"], seed: 6, glitter: .004, glints: 4, shine: .9, warp: 2.2, freq: 1.1 },
+  mag:    { stops: ["#3a0630", "#a0127a", "#ff2bd6", "#ff8ad8", "#6a0a8a", "#3a0630"], seed: 11, glitter: .05, glints: 5, shine: .5, dark: .12 },
+  ember:  { stops: ["#0a0710", "#2a1240", "#55205e", "#1a2a40", "#0a0710"], seed: 12, glitter: .03, glints: 3, shine: .25 },
+  blue:   { stops: ["#0e0a5c", "#2b3cff", "#6a5cff", "#a9c8ff", "#2b3cff", "#0e0a5c"], seed: 13, glitter: .05, glints: 6, shine: .55 },
+  neon1:  { stops: ["#ff0f7b", "#ffde00", "#00e5ff", "#ff5f1f", "#c84bff", "#ff0f7b"], seed: 14, glitter: .09, glints: 9, shine: .7, warp: 2 },
+  neon2:  { stops: ["#ff3df0", "#ffe600", "#ff6a00", "#00f0ff", "#ff0f7b", "#ff3df0"], seed: 21, glitter: .1, glints: 8, shine: .75, warp: 2.2, freq: 1.2 },
+  fine:   { stops: ["#07070c", "#141030", "#0d1f2a", "#1b1035", "#07070c"], seed: 9, glitter: .03, glints: 3, shine: .2 },
+};
+// X-star sticker: a concave four-point star turned 45° so it reads as an X, drawn as stepped gradient layers with sparkles
+const mix = (a, b, t) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i + 1, 2), 16) * (1 - t) + parseInt(b.substr(i + 1, 2), 16) * t).toString(16).padStart(2, "0")).join("");
+const star = (size, { from = "#ffe27a", mid = "#c86bff", to = "#3b0a8f", steps = 11, sparkles = true } = {}) => {
+  const d = "M50 3 C55 36 64 45 97 50 C64 55 55 64 50 97 C45 64 36 55 3 50 C36 45 45 36 50 3Z";
+  const layers = Array.from({ length: steps }, (_, i) => { const t = i / (steps - 1), k = 1 - t * 0.86; const c = t < .5 ? mix(from, mid, t * 2) : mix(mid, to, (t - .5) * 2); return `<path d="${d}" fill="${c}" transform="translate(50 50) scale(${k.toFixed(3)}) translate(-50 -50)"/>`; }).join("");
+  const sp = sparkles ? [[88, 14, 7], [12, 80, 6], [90, 78, 4.5], [14, 18, 3.5]].map(([x, y, r]) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="${from}"/>`).join("") : "";
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="overflow:visible;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))"><g transform="rotate(45 50 50)">${layers}</g>${sp}</svg>`;
+};
+
+const card = () => `<div data-tex="neon2" style="width:250px;height:444px;position:relative;overflow:hidden;border:3px solid #0a0a0a;box-shadow:5px 5px 0 #0a0a0a;font-family:Geist,sans-serif">
+  <div class="chunk" style="position:absolute;left:12px;top:14px;transform:rotate(-5deg);padding:4px 10px 6px"><div style="font:900 25px/0.95 Unbounded,sans-serif;text-transform:uppercase;letter-spacing:-.03em;white-space:nowrap">X Wrapped</div></div>
+  <div style="position:absolute;right:14px;top:56px;transform:rotate(6deg);background:#0a0a0a;color:#fff;padding:2px 9px 4px;border:2.5px solid #fff;box-shadow:3px 3px 0 #0a0a0a" class="gothic"><span style="font-size:22px">2026</span></div>
+  <div style="position:absolute;left:50%;top:84px;transform:translateX(-50%)"><div class="disc" style="width:138px;box-shadow:0 0 0 3px #0a0a0a,5px 5px 0 3px #0a0a0a"><i></i></div></div>
+  <div style="position:absolute;right:6px;top:74px;transform:rotate(12deg)">${star(66, { sparkles: false })}</div>
+  <div class="burst" style="position:absolute;left:8px;top:170px;width:74px;background:#0a0a0a;color:#ffe600;font-size:11px;transform:rotate(-10deg)">193<br>hrs<br>on X</div>
+  <div class="chunk" style="position:absolute;left:50%;top:232px;transform:translateX(-50%) rotate(2deg);padding:3px 10px;font:700 10px 'Space Mono',monospace;white-space:nowrap">@enoughtanu</div>
+  <div style="position:absolute;left:12px;right:12px;top:262px;display:grid;grid-template-columns:1fr 1fr;gap:7px">
+   <div class="tile"><small>POSTS</small><b>1,352</b></div>
+   <div class="tile" style="transform:rotate(1.5deg)"><small>LIKES</small><b>29.4K</b></div>
+   <div class="tile" style="transform:rotate(-1.5deg)"><small>WORD OF THE YEAR</small><b class="gothic" style="font-family:UnifrakturMaguntia,serif;font-weight:400">“wrote”</b></div>
+   <div class="tile"><small>TOP HASHTAG</small><b style="font-size:11px;line-height:1.05">#100days<br>ofcode</b></div>
+  </div>
+  <div style="position:absolute;left:12px;right:12px;bottom:14px;background:#0a0a0a;color:#fff;border:2.5px solid #fff;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;font:700 8px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase"><span>get urs</span><span>xwrapped.app →</span></div>
+ </div>`;
+const corners = (l, r) => `<span class="cn bl lab">${l}</span><span class="cn br lab">${r}</span>`;
+const pics = ["linear-gradient(135deg,#ffb3c7,#ff6a3d)","linear-gradient(135deg,#a9f0ff,#4f5bd5)","linear-gradient(135deg,#e8ffa3,#2ea86b)","linear-gradient(135deg,#f5b3ff,#962fbf)","linear-gradient(135deg,#ffd59a,#c2410c)"];
+const people = (rows, unit) => `<div class="tl">${rows.map(([n, c], i) => { const u = n.toLowerCase().replace(/ /g, ""); return `<div><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="a" style="background:${pics[i]};color:#fff;box-shadow:0 0 0 1.5px var(--chrome)">${n[0]}</span><span>${n}<small>@${u} · x.com/${u} ↗</small></span><span class="c">${c}<small style="text-align:right">${unit}</small></span></div>`; }).join("")}</div>`;
+
+const screens = [
+ { t: "Landing", n: "01 · landing", note: "Black tech grid, a slowly spinning plain holo disc (no label until your photo loads), chrome X WRAPPED, blackletter 2026. The input is a spec field; the button says PRESS PLAY.", bg: "b-tech", html: `
+  <span class="lab" style="position:absolute;top:16px;left:14px">VOL.01 · LIMITED PRESSING</span><span class="lab" style="position:absolute;top:16px;right:14px">⚠ DEMO</span>
+  <div style="position:relative"><div style="position:absolute;right:-46px;top:-26px">${star(70)}</div><div class="disc spin" style="width:118px"><i class="blank"></i></div></div>
+  <div class="lab" style="font-size:9px;color:var(--bone)">welcome to</div>
+  <div class="display chrome" style="font-size:34px;margin-top:-6px">X<br>Wrapped</div>
+  <div class="gothic acidt" style="font-size:30px;margin-top:-6px">2026</div>
+  <div class="brk" style="width:100%;border:1.5px solid var(--chrome);padding:8px;text-align:left"><div class="lab">ur X username</div><div class="mono" style="font-size:11px;color:#6b6f75;margin-top:4px">@yourname_</div></div>
+  <div class="btn" style="width:100%">Press play ▶</div>
+  ${corners("SERIAL XW-2026", "▲ 33⅓ RPM")}` },
+ { t: "Loading", n: "02 · loading", note: "Neon liquid (hot pink, orange, gold) with the disc spinning fast. The progress readout sits on a dark glass plate so it stays readable.", bg: "b-ink", tex: "neon", html: `
+  <div class="disc spin" style="width:150px;animation-duration:1.2s"><i class="blank"></i></div>
+  <div class="glass"><div class="mono" style="font-size:11px;letter-spacing:.12em;color:#fff">RIPPING TRACK 07/13…</div>
+  <div style="height:6px;border:1px solid rgba(255,255,255,.7);margin:8px 0"><div style="width:58%;height:100%;background:#fff"></div></div>
+  <div class="lab" style="font-size:8px;color:#e8e8ee">ripping ur timeline to CD (respectfully)</div></div>` },
+ { t: "Intro · TRK 01", n: "03 · intro", note: "Shiny purple liquid glitter. The middle of the disc is your profile picture with a thin silver ring. White type with a soft shadow on top.", bg: "b-ink", tex: "purple", html: `
+  ${chrome(0)}
+  <div class="disc spin" style="width:170px"><i></i></div>
+  <div class="tag"><b>TRK 01</b>@enoughtanu</div>
+  <div class="display" style="font-size:28px;color:#fff;text-shadow:0 2px 14px rgba(30,6,70,.8)">ur 2026 on X,</div>
+  <div class="gothic" style="font-size:36px;color:#fff;margin-top:-10px;text-shadow:0 2px 14px rgba(30,6,70,.8)">remastered</div>
+  ${corners("TAP TO SKIP ▶▶", "XW-2026-001")}` },
+ { t: "Total posts · TRK 02", n: "04 · total posts", note: "Soft, pale glitter (blush, peach, lilac) behind the spec sheet: rows, dashed rules, barcode. Hero number on an ink chip.", bg: "b-bone", cls: "dk", tex: "soft", html: `
+  ${chrome(1)}
+  <div class="display" style="font-size:24px;color:var(--ink)">u posted a LOT</div>
+  <div class="spec brk" style="border:1.5px solid var(--ink)">
+   <div class="r" style="font-weight:700"><span>SPEC SHEET</span><span>XW/02</span></div><hr>
+   <div class="r"><span>ORIGINALS</span><span>734</span></div><div class="r"><span>REPLIES</span><span>618</span></div><div class="r"><span>REPOSTS (free)</span><span>316</span></div><hr>
+   <div class="r" style="align-items:center"><span style="font-weight:700">TOTAL POSTS</span><span class="display" style="font-size:20px;background:var(--ink);color:var(--acid);padding:2px 6px">1,352</span></div>
+   <div class="r"><span>PAID IN LIKES</span><span>♥ 29,461</span></div>
+   <div class="bar" style="margin-top:8px"></div><div style="text-align:center;font-size:8px;margin-top:3px">thank u for yapping</div>
+  </div>
+  <div class="mono" style="font-size:10px;color:var(--ink)">touch grass? never heard of her</div>` },
+ { t: "Time on X · TRK 03", n: "05 · time on X", note: "Dark rainbow glitter (berry, coral, teal), like the third reference. Giant white number, hazard starburst for the punchline.", bg: "b-ink", tex: "dark", html: `
+  ${chrome(2)}
+  <div class="tag"><b>TRK 03</b>time spent on X</div>
+  <div class="display" style="font-size:92px;color:#fff;letter-spacing:-.05em;text-shadow:0 4px 24px rgba(0,0,0,.55)">193</div>
+  <div class="display" style="font-size:16px;color:#fff;margin-top:-8px;text-shadow:0 2px 10px rgba(0,0,0,.6)">hours. on. X.</div>
+  <div class="burst h" style="width:110px;font-size:12px">that's<br>8 days<br>💀</div>
+  <div class="mono" style="font-size:8.5px;color:#f1e9ee;text-shadow:0 1px 6px rgba(0,0,0,.7)">*vibes-based estimate. X doesn't spill ur screen time</div>` },
+ { t: "Word of the year · TRK 04", n: "06 · word of the year", note: "Soft midnight glitter, barely there, so the chrome blackletter word shines. Then the product or topic you posted about most.", bg: "b-ink", tex: "night", html: `
+  ${chrome(3)}
+  <div class="tag"><b>TRK 04</b>word of the year</div>
+  <div class="gothic chrome" style="font-size:62px">“wrote”</div>
+  <div style="font-size:12px;color:#b9bcc2">u said it <span class="acidt mono">84</span> times.<br>it's literally ur personality</div>
+  <div style="width:100%;border-top:1px dashed var(--chrome5);margin:2px 0"></div>
+  <div class="lab">the thing u would not shut up about</div>
+  <div class="brk" style="width:100%;border:1.5px solid var(--chrome);padding:8px 10px;display:flex;justify-content:space-between;align-items:center"><span class="display acidt" style="font-size:22px">AI agents</span><span class="mono" style="font-size:10px;text-align:right;color:var(--bone)">61 posts<br><span style="color:var(--chrome5)">ur whole roadmap</span></span></div>
+  ${corners("WORDS.TXT", "▮▮▮▯▯")}` },
+ { t: "Top post · TRK 05", n: "07 · the one that ATE", note: "Hazard spiral checker (op-art, like a rave flyer). The post as a black plastic panel; likes in a starburst.", bg: "b-spiral", html: `
+  ${chrome(4)}
+  <div class="display" style="font-size:26px;color:var(--ink);background:var(--bone);padding:4px 8px;box-shadow:3px 3px 0 var(--ink)">the one that ATE 🔥</div>
+  <div class="tag"><b>★</b>people loved this the most</div>
+  <div class="post brk"><div class="m">@enoughtanu · oct 10 · post_id 0x4f2</div><p>nobody tells you the hardest part of building is naming the repo @ninashah</p><div class="k"><span>♥ 1,315</span><span>↻ 278</span><span>💬 356</span></div></div>
+  <div class="burst" style="width:84px;position:absolute;right:10px;bottom:70px">♥<br>1,315</div>` },
+ { t: "Camera roll · TRK 06", n: "08 · camera roll era", note: "Light pink-and-gold glitter swirl, like the first reference. Three stat starbursts, then a film strip of your most-loved photos.", bg: "b-holo", cls: "dk", tex: "swirl", html: `
+  ${chrome(5)}
+  <div style="position:absolute;left:8px;top:58px">${star(54, { to: "#2b3cff", sparkles: false })}</div>
+  <div class="display" style="font-size:24px;color:var(--ink)">camera roll era 📸</div>
+  <div style="display:flex;gap:6px"><div class="burst" style="width:70px">163<br>pics</div><div class="burst m" style="width:70px">37<br>vids</div><div class="burst h" style="width:70px">20<br>gifs</div></div>
+  <div style="width:100%;background:var(--ink);padding:8px 6px;display:flex;gap:5px;position:relative"><div style="position:absolute;inset:2px 0 auto;height:4px;background:repeating-linear-gradient(90deg,var(--bone) 0 4px,transparent 4px 9px)"></div>
+   ${["#f5b3ff","#a9f0ff","#e8ffa3"].map((c,i)=>`<div style="flex:1;height:70px;margin-top:6px;background:${c};display:grid;place-items:center;font:700 8px 'Space Mono';color:#0a0a0a">${i?"FRAME 0"+(i+1):"MOST LOVED ♥ 361"}</div>`).join("")}</div>` },
+ { t: "Funniest reply · TRK 07", n: "09 · the reply that sent u", note: "Op-art rings behind one post panel: the funniest reply you got (picked by laughs, not just likes). Copy: we're still not ok.", bg: "b-op", html: `
+  ${chrome(6)}
+  <div class="display" style="font-size:24px;background:var(--ink);color:var(--bone);padding:5px 8px">the reply that<br><span class="acidt">sent u</span> 😭</div>
+  <div class="post brk"><div class="m">@clairebrooks · feb 15</div><p>@enoughtanu haha this is literally my whole personality</p><div class="k"><span>♥ 104</span><span>↻ 8</span><span>💬 2</span></div></div>
+  <div class="tag">we're still not ok</div>` },
+ { t: "Pressed · TRK 08", n: "10 · the one that pressed u", note: "Redesigned: molten orange liquid, like the second reference, because this one made u heated. The post sits on dark glass; a magenta sticker for the punchline.", bg: "b-ink", tex: "molten", html: `
+  ${chrome(7)}
+  <div class="tag"><b style="background:#fff">🔥</b>this one made u heated</div>
+  <div class="display" style="font-size:27px;color:#fff;text-shadow:0 3px 18px rgba(90,20,0,.7)">the one that<br>pressed u 😤</div>
+  <div class="glass" style="text-align:left"><div class="mono" style="font-size:9px;color:#ffd9c2;letter-spacing:.1em">@GROWTHGURU · MAR 03</div><p style="margin:6px 0;font-size:12.5px;line-height:1.35;color:#fff">if you're not posting 10x a day you don't actually want to win</p><div class="mono" style="font-size:9px;color:#ffb37a;border-top:1px dashed rgba(255,255,255,.35);padding-top:5px">u replied 9x · 1 quote dunk</div></div>
+  <div class="glass" style="padding:7px 10px;font-size:11px;color:#fff;text-align:left;width:100%">↳ ur reply: “bro what are we doing here”</div>
+  <div class="burst m" style="width:78px;position:absolute;right:12px;bottom:34px;font-size:9px">still<br>mad<br>abt it</div>` },
+ { t: "Ride or dies · TRK 09", n: "11 · ur ride or dies", note: "A little glitter on deep navy. Mutuals only: the 5 people you talked to most who also talked back. Profile picture, name, username and profile link, with how many times you went back and forth.", bg: "b-ink", tex: "fine", html: `
+  ${chrome(8)}
+  <div class="display chrome" style="font-size:26px">ur ride<br>or dies 🫶</div>
+  <div class="lab">u reply, they reply back. it\'s mutual</div>
+  ${people([["Zoe Clark",272],["Daniel Cruz",103],["Emma Liu",103],["Omar Farouk",63],["Rohan Mehta",59]], "convos")}` },
+ { t: "Lowkey obsessed · TRK 10", n: "12 · lowkey obsessed w/ u", note: "Magenta glitter. The 5 people who engaged with you most (replies, likes, mentions), with picture, name, username, link and how many times.", bg: "b-mag", tex: "mag", html: `
+  ${chrome(9)}
+  <div class="display" style="font-size:24px;color:#fff;text-shadow:0 3px 16px rgba(60,0,50,.7)">lowkey obsessed<br>w/ u 👀</div>
+  <div style="width:100%;background:var(--ink);padding:6px 10px">${people([["Zoe Clark",160],["Growth Girl",65],["Sam Ships",57],["Kabir Shah",50],["Owl Codes",40]], "times")}</div>` },
+ { t: "Rhythm · TRK 11", n: "13 · main character month", note: "Dark violet glitter. Months as an EQ: your most active month in lilac, your ghost month in hazard, plus peak hour.", bg: "b-ink", tex: "ember", html: `
+  ${chrome(10)}
+  <div class="display" style="font-size:21px"><span class="acidt">July</span> was ur main<br>character month</div>
+  <div style="width:100%;display:flex;align-items:flex-end;gap:3px;height:110px;border-bottom:1.5px solid var(--chrome);padding-bottom:2px">${[30,24,34,28,40,36,100,44,38,30,26,22].map((h,i)=>`<div style="flex:1;height:${h}%;background:${i==6?"var(--acid)":i==11?"var(--hazard)":"repeating-linear-gradient(0deg,#8b9097 0 3px,transparent 3px 5px)"}"></div>`).join("")}</div>
+  <div class="mono" style="font-size:8px;color:var(--chrome5);letter-spacing:.3em">J F M A M J J A S O N D</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%">
+   <div class="brk" style="border:1.5px solid var(--chrome);padding:7px"><div class="lab">ghost month 👻</div><div class="display" style="font-size:18px;color:var(--hazard)">Dec</div><div class="mono" style="font-size:8px;color:var(--chrome5)">22 posts. touched grass?</div></div>
+   <div class="brk" style="border:1.5px solid var(--chrome);padding:7px"><div class="lab">peak hour</div><div class="mono acidt" style="font-size:18px;font-weight:700">19:00</div><div class="mono" style="font-size:8px;color:var(--chrome5)">golden hour poster fr</div></div></div>` },
+ { t: "Hashtag · TRK 12", n: "14 · hashtag of the year", note: "New X-star sticker: a four-point star turned into an X, stepped gradient yellow → violet → deep purple with sparkles. Your top hashtag sits under it, runners-up below. Electric blue glitter behind.", bg: "b-cobalt", tex: "blue", html: `
+  ${chrome(11)}
+  <div class="tag"><b>#</b>hashtag of the year</div>
+  ${star(196)}
+  <div class="gothic" style="font-size:34px;line-height:.95;background:var(--acid);color:var(--ink);padding:4px 10px;box-shadow:3px 3px 0 var(--ink)">#100daysofcode</div>
+  <div class="mono" style="font-size:10px;color:var(--bone)">used 58x · owes u rent fr</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><span class="tag">#buildinpublic · 31x</span><span class="tag">#startups · 19x</span></div>` },
+ { t: "Share", n: "15 · post it, bestie", note: "Neon glitter page. The share image sits up top with a thick outline, then four chunky share buttons.", bg: "b-ink", tex: "neon1", html: `
+  ${chrome(12)}
+  <div class="chunk" style="font:900 16px Unbounded,sans-serif;text-transform:uppercase;transform:rotate(-3deg);padding:5px 10px;white-space:nowrap">post it, bestie</div>
+  <div style="width:140px;height:249px;flex:none;position:relative"><div style="transform:scale(.56);transform-origin:top left;position:absolute;top:0;left:0">${card()}</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%">
+   <div class="btn fat" style="background:#0a0a0a;color:#fff">share on X</div>
+   <div class="btn fat" style="background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);color:#fff">insta story</div>
+   <div class="btn fat" style="background:#1877f2;color:#fff">facebook</div>
+   <div class="btn fat" style="background:#fff;color:#0a0a0a">save image</div></div>` },
+ { t: "Share image", n: "16 · the image people post", note: "The share image at phone size (1080×1920 in the app). Neon glitter, chunky outlined stickers, tilted labels, the disc with your photo, the X-star, and four stat tiles. Made to stand out in a feed.", bg: "b-ink", bare: true, html: `${card()}` },
+];
+
+document.getElementById("starchip").insertAdjacentHTML("afterbegin", star(22, { sparkles: false }));
+document.getElementById("board").innerHTML = screens.map(s => `
+ <figure>
+  ${s.bare ? `<div style="height:520px;display:grid;place-items:center">${s.html}</div>` : `<div class="ph ${s.bg} ${s.cls || ""}"${s.tex ? ` data-tex="${s.tex}"` : ""}><div class="pg">${s.html}</div></div>`}
+  <figcaption><b>${s.n}</b>${s.note}</figcaption>
+ </figure>`).join("");
+const made = {};
+document.querySelectorAll("[data-tex]").forEach(el => { const k = el.dataset.tex; made[k] ??= texture(TEX[k]); el.style.background = `url(${made[k]}) center/cover`; });
+}
+</script>
+</body>
+</html>

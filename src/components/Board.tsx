@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Wrapped } from "@/lib/types";
+import { fetchWrapped } from "@/lib/client";
 import { Avatar, Label } from "./bits";
 import Landing from "./Landing";
 import Loading from "./Loading";
@@ -38,8 +39,7 @@ export default function Board() {
 
   useEffect(() => {
     const u = new URLSearchParams(window.location.search).get("u") || "enoughtanu";
-    fetch(`/api/wrapped?username=${encodeURIComponent(u)}&demo=1`)
-      .then((r) => r.json())
+    fetchWrapped(u, { demo: true })
       .then((d: Wrapped) => {
         setUsername(u);
         setData(d);

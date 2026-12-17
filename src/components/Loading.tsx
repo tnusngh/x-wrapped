@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Progress } from "@/lib/client";
 
 const LINES = ["stalking your timeline (respectfully)", "counting your ratios", "judging your 3am posts", "finding your besties", "cutting & gluing…"];
 
-export default function Loading({ username }: { username: string }) {
+export default function Loading({ username, progress = "starting" }: { username: string; progress?: Progress }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((n) => Math.min(n + 1, LINES.length - 1)), 480);
@@ -19,6 +20,7 @@ export default function Loading({ username }: { username: string }) {
         <p key={i} className="font-hand mt-1 text-3xl text-ink">
           {LINES[i]}…
         </p>
+        {progress === "queued" && <p className="mt-2 font-mono text-xs text-ink/60">ur in the queue, lots of ppl rn. hang tight ✦</p>}
       </div>
     </section>
   );
