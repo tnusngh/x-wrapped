@@ -16,8 +16,18 @@ export default function Story({ data, onReset }: { data: Wrapped; onReset: () =>
     <div className="snap-y-wrap">
       {/* Top bar */}
       <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-gradient-to-b from-black via-black/80 to-transparent px-6 py-5 text-sm">
-        <span className="font-semibold tracking-tight">X Wrapped</span>
-        <div className="flex items-center gap-4">
+        <a
+          href={`https://x.com/${profile.username}`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-w-0 items-center gap-2.5 transition hover:opacity-80"
+          title="Open profile on X"
+        >
+          <Avatar person={profile} size={28} />
+          <span className="truncate font-semibold tracking-tight">@{profile.username}</span>
+          <span className="text-muted">↗</span>
+        </a>
+        <div className="flex shrink-0 items-center gap-4">
           {data.mode === "demo" && <span className="text-xs uppercase tracking-widest text-muted">Demo</span>}
           <button onClick={onReset} className="text-sm text-muted transition hover:text-paper">
             Start over

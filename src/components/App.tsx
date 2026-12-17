@@ -12,7 +12,13 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
   const [state, setState] = useState<State>({ step: "home" });
 
   async function run(raw: string) {
-    const username = raw.trim().replace(/^@/, "").replace(/^https?:\/\/(x|twitter)\.com\//i, "").split(/[/?]/)[0];
+    // Accepts a profile link (https://x.com/name, x.com/name, twitter.com/name) or a plain @name.
+    const username = raw
+      .trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/^(www\.|mobile\.)?(x|twitter)\.com\//i, "")
+      .replace(/^@/, "")
+      .split(/[/?#]/)[0];
     if (!username) return;
     setState({ step: "loading", username });
     const url = new URL(window.location.href);

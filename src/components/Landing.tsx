@@ -31,7 +31,7 @@ export default function Landing({
           <br />
           <span className="font-serif font-normal italic">on X.</span>
         </h1>
-        <p className="mt-6 max-w-sm text-base text-muted">Enter a username to see the posts, people and habits that defined the year.</p>
+        <p className="mt-6 max-w-sm text-base text-muted">Paste your X profile link to see the posts, people and habits that defined your year.</p>
 
         <form
           className="mt-10 flex w-full max-w-md items-center gap-2 rounded-full border border-line bg-white/[0.03] p-1.5 transition focus-within:border-white/40"
@@ -40,17 +40,16 @@ export default function Landing({
             onSubmit(value);
           }}
         >
-          <span className="pl-4 text-lg text-muted">@</span>
           <input
-            aria-label="X username"
+            aria-label="X profile link"
             autoFocus
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="username"
+            placeholder="x.com/yourname"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-3 text-lg outline-none placeholder:text-white/25"
+            className="min-w-0 flex-1 bg-transparent py-3 pl-5 text-lg outline-none placeholder:text-white/25"
           />
           <button
             type="submit"
