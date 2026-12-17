@@ -1,0 +1,8 @@
+# Never upload these to Vercel
+.env*
+!.env.example
+design/
+.next/
+.next-check/
+node_modules/
+.tmp/
