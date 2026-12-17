@@ -4,6 +4,8 @@ Paste an X profile link → get a Spotify-Wrapped-style **scrapbook story** of t
 
 Story controls: tap right = next, tap left = back, hold = pause, arrow keys on desktop.
 
+**Design board:** open `/board` (e.g. http://localhost:3000/board) to see every screen side by side, desktop first. Add `?u=someone` to fill it with that username.
+
 Built with **Next.js + Tailwind**, deployable to **Vercel** for free.
 
 > **Demo mode:** with no X API key, the app makes up realistic sample data (same username → same result; names are generic placeholders). Everything is labeled "Demo data" so nobody mistakes it for real stats. Add a key and it switches to real data automatically.

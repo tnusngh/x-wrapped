@@ -19,16 +19,16 @@ export default function Landing({
   return (
     <section className="bg-checker-orange grain relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-5 py-16">
       {/* floating decorations */}
-      <span className="floaty pointer-events-none absolute top-[6%] left-[6%] text-6xl sm:text-7xl" style={{ ["--r" as string]: "-12deg" }}>
+      <span className="floaty pointer-events-none absolute top-[6%] left-[6%] text-6xl" style={{ ["--r" as string]: "-12deg" }}>
         🎀
       </span>
-      <span className="floaty pointer-events-none absolute right-[7%] bottom-[8%] text-6xl sm:text-7xl" style={{ animationDelay: "-1.5s", ["--r" as string]: "10deg" }}>
+      <span className="floaty pointer-events-none absolute right-[7%] bottom-[8%] text-6xl" style={{ animationDelay: "-1.5s", ["--r" as string]: "10deg" }}>
         🌸
       </span>
       <span className="floaty pointer-events-none absolute bottom-[14%] left-[8%] text-5xl" style={{ animationDelay: "-2.5s" }}>
         ⭐
       </span>
-      <Sticker color="#ffd84d" rotate={14} size={92} className="absolute top-[3%] right-[5%] z-20 sm:right-[18%]">
+      <Sticker color="#ffd84d" rotate={14} size={92} className="absolute top-[3%] right-[5%] z-20">
         no
         <br />
         cap
@@ -40,7 +40,7 @@ export default function Landing({
           <Tape style={{ top: -14, left: 20, transform: "rotate(-14deg)" }} />
           <Tape className="tape-pink" style={{ top: -14, right: 20, transform: "rotate(12deg)" }} />
           <p className="font-mono text-[11px] font-bold tracking-[0.3em] text-ink/60 uppercase">est. {year} · your timeline</p>
-          <h1 className="sign mt-2 text-[64px] leading-[0.95] text-hotpink sm:text-[78px]">
+          <h1 className="sign mt-2 text-[64px] leading-[0.95] text-hotpink">
             X<br />
             Wrapped
           </h1>

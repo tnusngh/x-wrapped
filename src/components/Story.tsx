@@ -10,7 +10,7 @@ import ShareSlide from "./ShareSection";
 
 const SLIDE_MS = 6500;
 
-type Slide = { key: string; bg: string; body: ReactNode; noAuto?: boolean };
+export type Slide = { key: string; bg: string; body: ReactNode; noAuto?: boolean };
 
 function Title({ children, color = "text-white", className = "" }: { children: ReactNode; color?: string; className?: string }) {
   return <h2 className={`sign text-center text-[40px] leading-[1.02] ${color} ${className}`}>{children}</h2>;
@@ -57,7 +57,7 @@ function People({ people, empty }: { people: Person[]; empty: string }) {
   );
 }
 
-function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
+export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
   const { profile, totals, timeOnX, persona, media } = data;
   const [topWord, ...moreWords] = data.topWords;
   const maxMonth = Math.max(1, ...data.months);

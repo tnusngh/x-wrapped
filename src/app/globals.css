@@ -145,3 +145,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .enter > *, .spin-slow, .wiggle, .floaty { animation: none !important; }
 }
+
+/* Design board: screens fill their frame instead of the real window height */
+.board-frame .min-h-svh { min-height: 100%; height: 100%; }
