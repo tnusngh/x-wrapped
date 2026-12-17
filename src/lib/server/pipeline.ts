@@ -51,6 +51,10 @@ export async function lookup(username: string, mode: Mode, ip: string, schedule:
     return { kind: "ready", data, source: "redis", refreshing: false };
   }
 
+  // No shared database yet (no DATABASE_URL): each server only knows its own memory, so a "check back"
+  // could land on a server that never heard of the job. Build it right here in this request instead.
+  if (store.kind === "memory") return buildNow(k, ip);
+
   // 3: database
   const row = await store.get(k);
 
@@ -90,6 +94,37 @@ export async function lookup(username: string, mode: Mode, ip: string, schedule:
   const s = await start(k, schedule, true);
   if (s === "waitlist") return { kind: "waitlist" };
   return { kind: "pending", retryAfter: POLL, queued: s === "busy" };
+}
+
+/** Inline path for setups without a shared database: fetch, save, answer in one request. */
+async function buildNow(k: Key, ip: string): Promise<Lookup> {
+  const ck = cacheKey(k);
+  const row = await store.get(k);
+  if (row?.status === "ready" && row.data && (row.data.v ?? 0) >= DATA_VERSION && !row.stale) {
+    rememberLocal(ck, row.data);
+    return { kind: "ready", data: row.data, source: "memory", refreshing: false };
+  }
+  if (!row) {
+    const lim = await kv.limitNewLookups(ip);
+    if (!lim.ok) return { kind: "limited", retryAfter: lim.retryAfter };
+  }
+  const s = await start(k, (job) => void job(), !row);
+  if (s === "waitlist") return { kind: "waitlist" };
+  if (s === "busy") return { kind: "pending", retryAfter: POLL * 2, queued: true };
+  // start() kicked off runFetch; wait for it (it saves into the same memory store).
+  for (let i = 0; i < 400; i++) {
+    const r = await store.get(k);
+    if (r?.status === "ready" && r.data && (r.data.v ?? 0) >= DATA_VERSION) {
+      rememberLocal(ck, r.data);
+      return { kind: "ready", data: r.data, source: "memory", refreshing: false };
+    }
+    if (r?.status === "error") {
+      const code = r.errorCode ?? 500;
+      return { kind: "error", status: code === 401 || code === 403 ? 503 : code === 429 ? 503 : code, message: r.error ?? "Something broke while building this Wrapped." };
+    }
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  return { kind: "pending", retryAfter: POLL, queued: false };
 }
 
 async function start(k: Key, schedule: Schedule, isNew: boolean): Promise<"started" | "busy" | "taken" | "waitlist"> {
