@@ -1,10 +1,10 @@
-# 𝕏 Wrapped
+# X Wrapped
 
 Type an X username → get a Spotify-Wrapped-style "year on X": total posts, your most highlighted post, the funniest reply you got, (estimated) time spent on X, your most collaborative post, your favorite 5 humans, the 5 humans who love you most, your posting rhythm, top words, a persona, and a downloadable share card plus a "Share on X" button.
 
 Built with **Next.js + Tailwind**, deployable to **Vercel** for free.
 
-> **Demo mode:** with no X API key, the app makes up realistic sample data (same username → same result). Everything is labeled "Demo data" so nobody mistakes it for real stats. Add a key and it switches to real data automatically.
+> **Demo mode:** with no X API key, the app makes up realistic sample data (same username → same result; names are generic placeholders). Everything is labeled "Demo data" so nobody mistakes it for real stats. Add a key and it switches to real data automatically.
 
 ---
 

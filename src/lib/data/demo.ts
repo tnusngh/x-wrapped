@@ -21,20 +21,20 @@ function seeded(str: string) {
 }
 
 const FRIENDS = [
-  ["pixelpriya", "Priya ✦"],
-  ["shipitsam", "Sam Ships"],
-  ["nightowl_dev", "Owl"],
-  ["chai_and_code", "Chai & Code"],
-  ["meme_lord_raj", "Raj"],
-  ["growthgirl", "Growth Girl"],
-  ["builder_ben", "Ben builds"],
-  ["lofi_luna", "Luna"],
-  ["the_real_kabir", "Kabir"],
-  ["vibecoder", "vibe coder"],
-  ["startup_sid", "Sid"],
-  ["design_daisy", "Daisy"],
-  ["ankit_tweets", "Ankit"],
-  ["coffee_carla", "Carla ☕"],
+  ["alexkim", "Alex Kim"],
+  ["mayapatel", "Maya Patel"],
+  ["jordanlee", "Jordan Lee"],
+  ["rohanmehta", "Rohan Mehta"],
+  ["sarahwu", "Sarah Wu"],
+  ["danielcruz", "Daniel Cruz"],
+  ["ninashah", "Nina Shah"],
+  ["omarfarouk", "Omar Farouk"],
+  ["emmaliu", "Emma Liu"],
+  ["arjunrao", "Arjun Rao"],
+  ["lucasmoreau", "Lucas Moreau"],
+  ["zoeclark", "Zoe Clark"],
+  ["ishaanv", "Ishaan Verma"],
+  ["clairebrooks", "Claire Brooks"],
 ];
 
 const ORIGINALS = [

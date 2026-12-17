@@ -23,7 +23,7 @@ export function Section({ className = "", children, label }: { className?: strin
   return (
     <section className={`snap-section relative flex flex-col justify-center overflow-hidden px-6 pt-20 pb-14 ${className}`}>
       <div ref={ref} data-in={inView} className="reveal mx-auto flex w-full max-w-2xl flex-col">
-        {label && <p className="mb-4 text-xs font-semibold uppercase tracking-[0.3em] opacity-70">{label}</p>}
+        {label && <p className="mb-6 text-xs uppercase tracking-[0.35em] text-muted">{label}</p>}
         {children}
       </div>
     </section>
@@ -48,64 +48,56 @@ export function CountUp({ value, duration = 1400 }: { value: number; duration?: 
   return <span ref={ref}>{n.toLocaleString()}</span>;
 }
 
-const AVATAR_COLORS = ["#d4ff3f", "#ff5fa8", "#7c5cff", "#46c8ff", "#ffb340", "#ff6b4a"];
-
 export function Avatar({ person, size = 48 }: { person: { username: string; avatar?: string }; size?: number }) {
-  const color = AVATAR_COLORS[[...person.username].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
   if (person.avatar)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.avatar} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
+    return <img src={person.avatar} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover grayscale" style={{ width: size, height: size }} />;
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full font-bold text-ink"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.42 }}
+      className="flex shrink-0 items-center justify-center rounded-full border border-line bg-white/[0.06] font-medium text-paper"
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
     >
       {person.username[0]?.toUpperCase()}
     </span>
   );
 }
 
-export function PostCard({ post, dark = false }: { post: PostSummary; dark?: boolean }) {
+export function PostCard({ post }: { post: PostSummary }) {
   const date = new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
-    <article
-      className={`rounded-3xl p-6 shadow-2xl ${dark ? "bg-ink text-white" : "bg-white text-ink"}`}
-      style={{ transform: "rotate(-1.2deg)" }}
-    >
+    <article className="rounded-2xl border border-line bg-white/[0.03] p-6 text-left">
       <div className="flex items-center gap-3">
         <Avatar person={{ username: post.authorUsername }} size={40} />
         <div className="leading-tight">
-          <p className="font-semibold">{post.authorName ?? post.authorUsername}</p>
-          <p className="text-sm opacity-50">
+          <p className="font-medium">{post.authorName ?? post.authorUsername}</p>
+          <p className="text-sm text-muted">
             @{post.authorUsername} · {date}
           </p>
         </div>
       </div>
       <p className="mt-4 text-xl leading-snug whitespace-pre-wrap break-words">{post.text}</p>
-      <div className="mt-5 flex gap-6 text-sm opacity-60">
-        <span>💬 {post.replies.toLocaleString()}</span>
-        <span>🔁 {post.reposts.toLocaleString()}</span>
-        <span>❤️ {post.likes.toLocaleString()}</span>
+      <div className="mt-5 flex gap-6 text-sm text-muted">
+        <span>{post.replies.toLocaleString()} replies</span>
+        <span>{post.reposts.toLocaleString()} reposts</span>
+        <span>{post.likes.toLocaleString()} likes</span>
       </div>
     </article>
   );
 }
 
-export function PeopleList({ people, accent }: { people: Person[]; accent: string }) {
-  if (!people.length) return <p className="text-xl opacity-70">Not enough conversations yet to rank. Go make some friends 🫶</p>;
+export function PeopleList({ people }: { people: Person[] }) {
+  if (!people.length) return <p className="text-lg text-muted">Not enough conversations to rank yet.</p>;
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col divide-y divide-line border-y border-line">
       {people.map((p, i) => (
-        <li key={p.username} className="flex items-center gap-4 rounded-2xl bg-black/10 p-3 pr-5 backdrop-blur-sm">
-          <span className="w-8 text-center font-serif text-3xl italic" style={{ color: accent }}>
-            {i + 1}
-          </span>
-          <Avatar person={p} size={44} />
+        <li key={p.username} className="flex items-center gap-4 py-3.5">
+          <span className="w-6 font-serif text-2xl italic text-muted">{i + 1}</span>
+          <Avatar person={p} size={40} />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate font-semibold">{p.name ?? p.username}</p>
-            <p className="truncate text-sm opacity-60">@{p.username}</p>
+            <p className="truncate font-medium">{p.name ?? p.username}</p>
+            <p className="truncate text-sm text-muted">@{p.username}</p>
           </div>
-          <span className="text-sm font-semibold opacity-70">{p.count}×</span>
+          <span className="text-sm text-muted tabular-nums">{p.count}</span>
         </li>
       ))}
     </ol>

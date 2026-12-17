@@ -2,24 +2,24 @@
 
 import { useEffect, useState } from "react";
 
-const LINES = ["Scrolling your timeline…", "Counting your ratios…", "Reading the replies (sorry)…", "Finding your people…", "Picking your persona…"];
+const LINES = ["Reading your posts", "Counting replies", "Finding your people", "Putting it together"];
 
 export default function Loading({ username }: { username: string }) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((n) => (n + 1) % LINES.length), 650);
+    const t = setInterval(() => setI((n) => Math.min(n + 1, LINES.length - 1)), 600);
     return () => clearInterval(t);
   }, []);
 
   return (
     <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div className="blob h-[60vh] w-[60vh] bg-violet" />
-      <div className="relative z-10">
-        <div className="mx-auto mb-8 h-20 w-20 animate-spin rounded-full border-4 border-white/10 border-t-lime" />
-        <p className="text-sm uppercase tracking-[0.3em] text-white/50">@{username}</p>
-        <p key={i} className="mt-3 animate-pulse font-serif text-4xl italic sm:text-5xl">
-          {LINES[i]}
-        </p>
+      <div className="glow h-[70vh] w-[70vh]" />
+      <p className="relative text-xs uppercase tracking-[0.35em] text-muted">@{username}</p>
+      <p key={i} className="relative mt-4 font-serif text-4xl italic sm:text-5xl">
+        {LINES[i]}…
+      </p>
+      <div className="relative mt-10 h-px w-48 overflow-hidden bg-line">
+        <div className="h-full bg-paper transition-all duration-500" style={{ width: `${((i + 1) / LINES.length) * 100}%` }} />
       </div>
     </section>
   );

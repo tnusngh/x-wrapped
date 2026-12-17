@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-const TEASERS = ["Total posts", "Your top post", "Funniest reply", "Time on X", "Your 5 humans", "Who loves you most", "Your persona", "Peak hour"];
-
 export default function Landing({
   mode,
   year,
@@ -19,75 +17,51 @@ export default function Landing({
 
   return (
     <section className="relative flex min-h-svh flex-col overflow-hidden">
-      <div className="blob left-[-10vw] top-[-10vh] h-[55vh] w-[55vh] bg-violet" />
-      <div className="blob right-[-15vw] top-[20vh] h-[50vh] w-[50vh] bg-pink" style={{ animationDelay: "-6s" }} />
-      <div className="blob bottom-[-20vh] left-[20vw] h-[50vh] w-[50vh] bg-lime opacity-30" style={{ animationDelay: "-11s" }} />
+      <div className="glow left-1/2 top-[30%] h-[90vh] w-[90vh] -translate-x-1/2 -translate-y-1/2" />
 
-      <header className="relative z-10 flex items-center justify-between px-6 py-5 text-sm">
-        <span className="font-semibold tracking-tight">
-          𝕏 <span className="opacity-70">wrapped</span>
-        </span>
-        {mode === "demo" && (
-          <span className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs uppercase tracking-widest text-white/70">
-            Demo mode
-          </span>
-        )}
+      <header className="relative z-10 flex items-center justify-between px-6 py-6 text-sm">
+        <span className="font-semibold tracking-tight">X Wrapped</span>
+        {mode === "demo" && <span className="text-xs uppercase tracking-widest text-muted">Demo</span>}
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 pb-16">
-        <p className="mb-5 text-sm uppercase tracking-[0.3em] text-lime">Your {year}, wrapped</p>
-        <h1 className="text-[15vw] leading-[0.88] font-bold tracking-tighter sm:text-8xl">
-          You posted.
+      <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
+        <p className="mb-6 text-xs uppercase tracking-[0.35em] text-muted">{year} in review</p>
+        <h1 className="text-6xl leading-[0.95] font-semibold tracking-tighter sm:text-8xl">
+          Your year
           <br />
-          <span className="font-serif font-normal italic text-pink">We counted.</span>
+          <span className="font-serif font-normal italic">on X.</span>
         </h1>
-        <p className="mt-6 max-w-md text-lg text-white/70">
-          Drop your X handle. Get your top post, funniest reply, your favorite humans, and the persona the timeline secretly thinks you are.
-        </p>
+        <p className="mt-6 max-w-sm text-base text-muted">Enter a username to see the posts, people and habits that defined the year.</p>
 
         <form
-          className="mt-10 flex w-full max-w-lg items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] p-2 backdrop-blur-md focus-within:border-lime/70"
+          className="mt-10 flex w-full max-w-md items-center gap-2 rounded-full border border-line bg-white/[0.03] p-1.5 transition focus-within:border-white/40"
           onSubmit={(e) => {
             e.preventDefault();
             onSubmit(value);
           }}
         >
-          <span className="pl-4 text-xl text-white/40">@</span>
+          <span className="pl-4 text-lg text-muted">@</span>
           <input
             aria-label="X username"
             autoFocus
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="yourhandle"
+            placeholder="username"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-3 text-xl outline-none placeholder:text-white/30"
+            className="min-w-0 flex-1 bg-transparent py-3 text-lg outline-none placeholder:text-white/25"
           />
           <button
             type="submit"
             disabled={!value.trim()}
-            className="rounded-full bg-lime px-6 py-3 font-semibold text-ink transition hover:scale-[1.03] active:scale-95 disabled:opacity-40"
+            className="rounded-full bg-paper px-6 py-3 text-sm font-semibold text-ink transition hover:opacity-90 active:scale-95 disabled:opacity-30"
           >
-            Wrap it →
+            Continue
           </button>
         </form>
-        {error && <p className="mt-4 text-pink">{error}</p>}
-        {mode === "demo" && (
-          <p className="mt-4 max-w-lg text-xs text-white/45">
-            Demo mode: no X API key is connected yet, so stats are generated sample data — not your real posts.
-          </p>
-        )}
-      </div>
-
-      <div className="relative z-10 overflow-hidden border-t border-white/10 py-4">
-        <div className="marquee flex w-max gap-10 whitespace-nowrap text-sm uppercase tracking-[0.25em] text-white/50">
-          {[...TEASERS, ...TEASERS].map((t, i) => (
-            <span key={i}>
-              {t} <span className="text-lime">✦</span>
-            </span>
-          ))}
-        </div>
+        {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+        {mode === "demo" && <p className="mt-5 max-w-sm text-xs text-white/35">Demo mode: shows sample data, not real posts, until an X API key is connected.</p>}
       </div>
     </section>
   );
