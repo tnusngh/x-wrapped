@@ -1,6 +1,8 @@
 # X Wrapped
 
-Paste an X profile link → get a Spotify-Wrapped-style **scrapbook story** of the year: tap-through pages with checkerboard papers, taped polaroids, stickers and receipts. Pages: your profile pic polaroid, total posts (as a receipt), hours on X, word of the year, the post people loved most, your camera roll era (photos / videos / gifs + most-loved media), the funniest reply you got, your most collaborative post, your ride-or-dies (who you talk to most), who's lowkey obsessed with you (who talks to you most), your main character month + peak hour, and your X persona. Ends with a story-sized (1080×1920) share image + buttons for **X, Instagram Story and Facebook**.
+**Live: https://x-wrapped-one.vercel.app** · try a shared link: https://x-wrapped-one.vercel.app/u/enoughtanu
+
+Spotify Wrapped, but for X. Drop a username and get the year pressed onto a holographic CD, as tap-through story pages on glitter and liquid backgrounds: total posts (spec sheet), hours on X, word of the year + the topic you wouldn't shut up about, the post that ATE, the one that flopped, your camera roll era, the reply that sent you, the one that pressed you, the ratio report, your ride or dies (mutuals only), who's lowkey obsessed with you, your main character month + ghost month, and your hashtag of the year. Ends with a chunky neon story image (1080×1920) + buttons for **X, Instagram Story and Facebook**. Every page is on `/board`.
 
 Story controls: tap right = next, tap left = back, hold = pause, arrow keys on desktop.
 
