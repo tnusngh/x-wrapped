@@ -7,9 +7,10 @@ export const config = {
   year: num(process.env.WRAPPED_YEAR, 2026),
 
   // Services. Each is optional: without it the app falls back to in-memory versions (fine for dev, not for prod).
-  databaseUrl: process.env.DATABASE_URL || "",
-  redisUrl: process.env.UPSTASH_REDIS_REST_URL || "",
-  redisToken: process.env.UPSTASH_REDIS_REST_TOKEN || "",
+  // Neon via Vercel sets DATABASE_URL (or POSTGRES_URL); Upstash via Vercel sets KV_REST_API_URL / KV_REST_API_TOKEN.
+  databaseUrl: process.env.DATABASE_URL || process.env.POSTGRES_URL || "",
+  redisUrl: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "",
+  redisToken: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "",
   xToken: process.env.X_BEARER_TOKEN || "",
 
   // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
