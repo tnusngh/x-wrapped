@@ -21,12 +21,17 @@ export interface KV {
   acquireFetchSlot(): Promise<boolean>;
   releaseFetchSlot(): Promise<void>;
   setXCooldown(seconds: number): Promise<void>;
+  /** Record someone's post count and return how they rank ("top X%"), or null while too few people are ranked. */
+  rankYapper(board: string, member: string, posts: number): Promise<{ topPercent: number; among: number } | null>;
   /** Count one new X fetch against this month's budget. False = budget used up. */
   spendBudget(): Promise<boolean>;
   ping(): Promise<boolean>;
 }
 
 const month = () => new Date().toISOString().slice(0, 7);
+// "top X%": how many people posted MORE than you, as a share of everyone. Rounded up so nobody is "top 0%".
+const toRank = (above: number, among: number) =>
+  among < config.rankMinUsers ? null : { topPercent: Math.max(1, Math.ceil(((above + 1) / among) * 100)), among };
 const SLOT_KEY = "xw:x:inflight";
 const COOLDOWN_KEY = "xw:x:cooldown";
 
@@ -61,6 +66,12 @@ function redisKV(): KV {
     async setXCooldown(seconds) {
       await redis.set(COOLDOWN_KEY, 1, { ex: Math.max(5, seconds) });
     },
+    async rankYapper(board, member, posts) {
+      const key = `xw:rank:${board}`;
+      await redis.zadd(key, { score: posts, member });
+      const [among, above] = await Promise.all([redis.zcard(key), redis.zcount(key, `(${posts}`, "+inf")]);
+      return toRank(above, among);
+    },
     async spendBudget() {
       if (!config.monthlyFetchBudget) return true;
       const key = `xw:budget:${month()}`;
@@ -84,6 +95,7 @@ function memoryKV(): KV {
   let inflight = 0;
   let cooldownUntil = 0;
   const budget = new Map<string, number>();
+  const boards = new Map<string, Map<string, number>>();
   const slide = (key: string, max: number, windowMs: number): Limit => {
     const t = Date.now();
     const list = (hits.get(key) ?? []).filter((x) => x > t - windowMs);
@@ -117,6 +129,14 @@ function memoryKV(): KV {
     },
     async setXCooldown(seconds) {
       cooldownUntil = Date.now() + seconds * 1000;
+    },
+    async rankYapper(board, member, posts) {
+      const m = boards.get(board) ?? new Map<string, number>();
+      m.set(member, posts);
+      boards.set(board, m);
+      let above = 0;
+      for (const v of m.values()) if (v > posts) above++;
+      return toRank(above, m.size);
     },
     async spendBudget() {
       if (!config.monthlyFetchBudget) return true;

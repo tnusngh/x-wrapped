@@ -3,6 +3,9 @@
 
 import type { Person, PostSummary, RawPost, RawYear, Wrapped, Persona } from "./types";
 
+// Signs you were pressed: replies that sound irritated.
+const HEATED = /(\bbro\b|\bwhy\b|wrong|no way|\bstop\b|delete this|who asked|\bratio\b|cringe|respectfully|not you|be so fr|what are we doing|this ain'?t it|\bnah\b|😤|🙄|🤡|😒)/i;
+
 const FUNNY = /(😂|🤣|💀|😭|\blol+\b|\blmao+\b|\blmfao\b|\bha(ha)+\b|\bdead\b|i'?m crying|screaming)/i;
 
 const STOPWORDS = new Set(
@@ -50,6 +53,9 @@ function bump(map: Map<string, Person>, username: string, extra?: Partial<Person
   map.set(key, cur);
 }
 
+/** Bump when the Wrapped shape changes: saved results with a lower version are rebuilt on the next visit. */
+export const DATA_VERSION = 3;
+
 export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   const self = raw.profile.username;
   const written = raw.posts.filter((p) => !p.isRepost);
@@ -73,6 +79,24 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
     (a, b) => people(b) * 20 + b.replies + b.quotes * 2 + b.likes * 0.2 - (people(a) * 20 + a.replies + a.quotes * 2 + a.likes * 0.2),
   )[0];
 
+  // Flop era: your least-loved original (ignore the last 2 days, they're still warming up).
+  const settled = originals.filter((p) => Date.now() - new Date(p.createdAt).getTime() > 2 * 86400_000);
+  const flop = [...settled].sort((a, b) => engagement(a) - engagement(b) || +new Date(b.createdAt) - +new Date(a.createdAt))[0];
+
+  // Ratio report: replies beat likes (by the most).
+  const ratio = originals.filter((p) => p.replies >= 5 && p.replies > p.likes).sort((a, b) => b.replies - b.likes - (a.replies - a.likes))[0];
+
+  // Topic: the two-word phrase you used most ("ai agents", "side project"); falls back to your 2nd-favourite word.
+  const bigrams = new Map<string, number>();
+  for (const p of originals) {
+    const toks = p.text.toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[@#]\w+/g, " ").replace(/[^a-z' ]+/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+    for (let i = 0; i < toks.length - 1; i++) {
+      const b = `${toks[i]} ${toks[i + 1]}`;
+      bigrams.set(b, (bigrams.get(b) ?? 0) + 1);
+    }
+  }
+  const topBigram = [...bigrams].sort((a, b) => b[1] - a[1])[0];
+
   // Who YOU talk to: people you reply to or tag.
   const yours = new Map<string, Person>();
   for (const p of written) {
@@ -92,6 +116,36 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   const theirs = new Map<string, Person>();
   for (const m of repliesToYou) bump(theirs, m.authorUsername, { name: m.authorName, avatar: m.authorAvatar });
 
+  // Ride or dies: mutuals only. You talk to them AND they talk back; count both directions.
+  const mutuals: Person[] = [];
+  for (const [key, y] of yours) {
+    const t = theirs.get(key);
+    if (t) mutuals.push({ username: y.username, name: t.name ?? y.name, avatar: t.avatar ?? y.avatar, count: y.count + t.count });
+  }
+
+  // The one that pressed u: the week you kept replying to the same account, heated.
+  const weeks = new Map<string, RawPost[]>();
+  for (const p of replies) {
+    if (!p.inReplyToUsername) continue;
+    const wk = Math.floor(new Date(p.createdAt).getTime() / (7 * 86400_000));
+    const key = `${p.inReplyToUsername.toLowerCase()}|${wk}`;
+    weeks.set(key, [...(weeks.get(key) ?? []), p]);
+  }
+  let pressed: Wrapped["pressed"] = null;
+  let bestScore = 0;
+  for (const group of weeks.values()) {
+    const heated = group.filter((p) => HEATED.test(p.text));
+    if (!heated.length) continue;
+    const score = heated.length * 3 + group.length;
+    if (score > bestScore) {
+      bestScore = score;
+      const who = group[0].inReplyToUsername!;
+      const known = theirs.get(who.toLowerCase()) ?? yours.get(who.toLowerCase());
+      const hottest = [...heated].sort((a, b) => b.text.length - a.text.length)[0];
+      pressed = { target: { username: who, name: known?.name, avatar: known?.avatar, count: group.length }, replies: group.length, reply: summarize(hottest) };
+    }
+  }
+
   // Rhythm.
   const months = Array(12).fill(0) as number[];
   const hours = Array(24).fill(0) as number[];
@@ -102,6 +156,13 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   }
   const topMonth = months.indexOf(Math.max(...months));
   const peakHour = hours.indexOf(Math.max(...hours));
+  // Quietest month among the months that have happened (ignore the future).
+  const lastMonth = raw.posts.length ? Math.max(...raw.posts.map((p) => new Date(p.createdAt).getUTCMonth())) : 11;
+  // Skip the month we're still in: it isn't over, so it would always look "quiet".
+  const now = new Date();
+  const inProgress = raw.year === now.getUTCFullYear() && lastMonth === now.getUTCMonth() && lastMonth > 0;
+  const elapsed = months.slice(0, inProgress ? lastMonth : lastMonth + 1);
+  const ghostMonth = elapsed.indexOf(Math.min(...elapsed));
 
   // Words & hashtags.
   const words = new Map<string, number>();
@@ -149,6 +210,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   };
 
   return {
+    v: DATA_VERSION,
     year: raw.year,
     mode,
     profile: raw.profile,
@@ -161,6 +223,12 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
       days: Math.round((hoursOnX / 24) * 10) / 10,
       note: "vibes-based estimate — X doesn't share real screen time.",
     },
+    flopPost: flop && flop.id !== topPost?.id ? summarize(flop) : null,
+    ratioPost: ratio ? summarize(ratio) : null,
+    pressed,
+    topic: topBigram && topBigram[1] >= 3 ? { name: topBigram[0], count: topBigram[1] } : topWords[1] ? { name: topWords[1].word, count: topWords[1].count } : null,
+    mutualTop5: mutuals.sort((a, b) => b.count - a.count).slice(0, 5),
+    ghostMonth,
     yourTop5: topPeople(yours, self),
     theirTop5: topPeople(theirs, self),
     months,

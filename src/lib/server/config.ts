@@ -28,6 +28,9 @@ export const config = {
   newLookupsPerIpPer10Min: num(process.env.RATE_NEW_LOOKUPS_PER_10MIN, 15),
   requestsPerIpPerMin: num(process.env.RATE_REQUESTS_PER_MIN, 120),
 
+  // "top X% of yappers" only shows once this many people have a Wrapped.
+  rankMinUsers: num(process.env.RANK_MIN_USERS, 100),
+
   // Caching: how long a finished Wrapped lives in Redis, and how long the CDN may serve it without asking.
   redisTtlSeconds: num(process.env.CACHE_TTL_SECONDS, 60 * 60 * 6),
   cdnSeconds: num(process.env.CDN_CACHE_SECONDS, 300),

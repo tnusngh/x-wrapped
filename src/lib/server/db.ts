@@ -7,6 +7,7 @@
 import { neon } from "@neondatabase/serverless";
 import { config, type Mode } from "./config";
 import type { Wrapped } from "../types";
+import { DATA_VERSION } from "../compute";
 
 export type Key = { username: string; year: number; mode: Mode };
 export type Row = {
@@ -64,8 +65,9 @@ function postgresStore(url: string): Store {
          WHERE (wrapped.status = 'pending' AND wrapped.lease_until < now())
             OR (wrapped.status = 'error' AND wrapped.updated_at < now() - make_interval(secs => $5::float8) AND wrapped.attempts < $6::int)
             OR (wrapped.status = 'ready' AND wrapped.ready_at < now() - make_interval(hours => $7::int))
+            OR (wrapped.status = 'ready' AND COALESCE((wrapped.data->>'v')::int, 0) < $8::int)
          RETURNING attempts`,
-        [...kp(k), config.leaseSeconds, config.retryAfterErrorSeconds, config.maxAttempts, config.refreshAfterHours],
+        [...kp(k), config.leaseSeconds, config.retryAfterErrorSeconds, config.maxAttempts, config.refreshAfterHours, DATA_VERSION],
       );
       return rows.length > 0;
     },
@@ -128,7 +130,8 @@ function memoryStore(): Store {
       const takeOver =
         (r.status === "pending" && r.leaseUntil < t) ||
         (r.status === "error" && r.updatedAt < t - config.retryAfterErrorSeconds * 1000 && r.attempts < config.maxAttempts) ||
-        (r.status === "ready" && r.readyAt < t - config.refreshAfterHours * 3600_000);
+        (r.status === "ready" && r.readyAt < t - config.refreshAfterHours * 3600_000) ||
+        (r.status === "ready" && (r.data?.v ?? 0) < DATA_VERSION);
       if (!takeOver) return false;
       Object.assign(r, { status: "pending", attempts: r.status === "ready" ? 1 : r.attempts + 1, leaseUntil: lease, error: null, errorCode: null, updatedAt: t });
       return true;
@@ -153,5 +156,7 @@ function memoryStore(): Store {
 }
 
 // One store per server instance (module scope survives between requests on a warm instance).
-const g = globalThis as unknown as { __xwStore?: Store };
-export const store: Store = (g.__xwStore ??= config.databaseUrl ? postgresStore(config.databaseUrl) : memoryStore());
+// Keyed by DATA_VERSION so a code reload in dev with a new data shape starts a fresh store instead of reusing old code.
+const g = globalThis as unknown as Record<string, Store | undefined>;
+const slot = `__xwStore_v${DATA_VERSION}`;
+export const store: Store = (g[slot] ??= config.databaseUrl ? postgresStore(config.databaseUrl) : memoryStore());

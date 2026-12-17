@@ -58,6 +58,12 @@ const ORIGINALS = [
   "posting this before i overthink it",
   "small wins compound. keep going",
   "AI wrote my code, I wrote the bugs. teamwork",
+  "ai agents are going to replace my standups and honestly good",
+  "spent the whole weekend on ai agents instead of sleeping",
+  "hot take: ai agents are just interns that never get tired",
+  "my side project hit 100 users and i'm acting like it's a unicorn",
+  "side project update: renamed it for the 4th time",
+  "landing page v6 is live. v7 drops tomorrow probably",
 ];
 
 const REPLIES = [
@@ -71,6 +77,16 @@ const REPLIES = [
   "you're cooking fr",
   "the way i felt this",
   "drop the link!!",
+];
+
+const HEATED_REPLIES = [
+  "bro what are we doing here",
+  "respectfully, no",
+  "who asked 😭",
+  "this ain't it and you know it",
+  "be so fr right now",
+  "nah delete this",
+  "why would you post this 🙄",
 ];
 
 const FUNNY_REPLIES = [
@@ -108,7 +124,7 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
     let t = start + rand() * (end - start);
     const d = new Date(t);
     // Nudge toward the busy month and the peak hour.
-    if (rand() < 0.25) d.setUTCMonth(busyMonth);
+    if (rand() < 0.1) d.setUTCMonth(busyMonth);
     const hour = rand() < 0.55 ? (peakHour + int(-2, 2) + 24) % 24 : int(0, 23);
     d.setUTCHours(hour, int(0, 59));
     t = Math.min(d.getTime(), end);
@@ -119,10 +135,11 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
     const friend = weightedFriend();
     const tagged = !isRepost && rand() < 0.22 ? [weightedFriend().u, ...(rand() < 0.3 ? [weightedFriend().u] : [])] : [];
     const hashtags = !isRepost && rand() < 0.2 ? [pick(HASHTAGS)] : [];
+    const heatedReply = isReply && (friend.u === friends[friends.length - 1].u ? rand() < 0.7 : rand() < 0.04);
     const text = isRepost
       ? `RT @${friend.u}: ${pick(ORIGINALS)}`
       : isReply
-        ? `@${friend.u} ${pick(REPLIES)}`
+        ? `@${friend.u} ${heatedReply ? pick(HEATED_REPLIES) : pick(REPLIES)}`
         : `${pick(ORIGINALS)}${tagged.length ? " " + tagged.map((x) => "@" + x).join(" ") : ""}${hashtags.length ? " #" + hashtags[0] : ""}`;
     const mediaRoll = rand();
     const media: RawPost["media"] =

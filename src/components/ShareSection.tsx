@@ -1,27 +1,69 @@
 "use client";
 
-// Last story page: the downloadable scrapbook card (1080×1920, story-sized) + share buttons for X, Instagram and Facebook.
+// Last page: the chunky neon share image (story size, 1080×1920) + share buttons for X, Instagram and Facebook.
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import type { Wrapped } from "@/lib/types";
-import { Avatar, formatHour } from "./bits";
+import { texture } from "@/lib/textures";
+import { Disc, short, XStar } from "./kit";
 
-const W = 1080;
-const H = 1920;
-const PREVIEW = 0.2;
+// The card is laid out at 250×444 (like the design board) and exported at 1080×1920.
+const CW = 250;
+const CH = 444;
+const EXPORT = 1080 / CW;
+const PREVIEW = 0.56;
+
+export function ShareCard({ data, host }: { data: Wrapped; host: string }) {
+  const word = data.topWords[0]?.word ?? "vibes";
+  const tag = data.topHashtags[0]?.tag;
+  return (
+    <div style={{ width: CW, height: CH, position: "relative", overflow: "hidden", border: "3px solid var(--ink)", background: `url(${texture("neon2", 750, 1332)}) center/cover`, fontFamily: "var(--font-body)" }}>
+      <div className="chunk display" style={{ position: "absolute", top: 14, left: 12, fontSize: 25, padding: "3px 8px", transform: "rotate(-5deg)", whiteSpace: "nowrap" }}>X WRAPPED</div>
+      <div className="gothic" style={{ position: "absolute", top: 56, right: 14, background: "var(--ink)", color: "#fff", fontSize: 22, padding: "2px 8px", transform: "rotate(6deg)" }}>{data.year}</div>
+      <div style={{ position: "absolute", top: 92, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
+        <div style={{ position: "relative" }}>
+          <Disc size={150} person={data.profile} spin="" />
+          <XStar size={56} style={{ position: "absolute", left: -30, top: -14 }} />
+          <div className="burst k" style={{ width: 74, position: "absolute", right: -34, bottom: -6, fontSize: 10, transform: "rotate(10deg)" }}>
+            {short(data.timeOnX.hours)}<br />hrs on<br />X
+          </div>
+        </div>
+      </div>
+      <div style={{ position: "absolute", top: 254, left: 0, right: 0, textAlign: "center" }}>
+        <span className="chunk mono" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", transform: "rotate(-2deg)", display: "inline-block", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{data.profile.username}</span>
+      </div>
+      <div style={{ position: "absolute", top: 290, left: 12, right: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div className="tile" style={{ transform: "rotate(-2deg)" }}><small>POSTS</small><b>{data.totals.posts.toLocaleString()}</b></div>
+        <div className="tile" style={{ transform: "rotate(2deg)" }}><small>LIKES</small><b>{short(data.totals.likesReceived)}</b></div>
+        <div className="tile" style={{ transform: "rotate(1.5deg)" }}><small>WORD OF THE YEAR</small><b className="gothic" style={{ fontFamily: "var(--font-gothic)", fontWeight: 400, fontSize: word.length > 9 ? 15 : 19 }}>“{word}”</b></div>
+        <div className="tile" style={{ transform: "rotate(-1.5deg)" }}>
+          {data.yapperRank ? <><small>YAPPER RANK</small><b>top {data.yapperRank.topPercent}%</b></> : <><small>TOP HASHTAG</small><b style={{ fontSize: tag && tag.length > 9 ? Math.max(7, 112 / (tag.length + 1)) : 12, whiteSpace: "nowrap", overflowWrap: "normal" }}>{tag ? `#${tag}` : "none, humble"}</b></>}
+        </div>
+      </div>
+      <div className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "var(--ink)", color: "#fff", fontSize: 9, padding: "8px 10px", display: "flex", justifyContent: "space-between" }}>
+        <span>get urs · {host || "xwrapped.app"}</span>
+        <span>→</span>
+      </div>
+      {data.mode === "demo" && <div className="mono" style={{ position: "absolute", left: 12, bottom: 34, fontSize: 7, fontWeight: 700, color: "var(--ink)", background: "#fff", padding: "1px 4px" }}>DEMO DATA</div>}
+    </div>
+  );
+}
 
 export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: () => void }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
 
+  const host = typeof window !== "undefined" ? window.location.host : "";
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/?u=${encodeURIComponent(data.profile.username)}` : "";
+  const crew = (data.mutualTop5.length >= 2 ? data.mutualTop5 : data.yourTop5).slice(0, 3);
   const tweet =
-    `my ${data.year} on X got wrapped and i'm being exposed 💀\n\n` +
-    `${data.totals.posts.toLocaleString()} posts, ${data.timeOnX.hours.toLocaleString()} hrs on the timeline\n` +
-    `persona: ${data.persona.title} ${data.persona.emoji}\n\n` +
-    `get urs 👇`;
+    `my ${data.year} on X just got remastered and i'm being xposed 💀\n\n` +
+    `${data.totals.posts.toLocaleString()} posts · ${data.timeOnX.hours.toLocaleString()} hrs on the timeline\n` +
+    `word of the year: “${data.topWords[0]?.word ?? "vibes"}”\n` +
+    (crew.length ? `ride or dies: ${crew.map((p) => "@" + p.username).join(" ")} 🫶 ur turn\n` : "") +
+    `\nget urs 👇`;
   const fileName = `x-wrapped-${data.profile.username}-${data.year}.png`;
 
   function flash(msg: string) {
@@ -31,15 +73,7 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
 
   async function makePng() {
     if (!cardRef.current) throw new Error("card missing");
-    return toPng(cardRef.current, { width: W, height: H, pixelRatio: 1, cacheBust: true, style: { transform: "none" } });
-  }
-
-  async function download() {
-    const url = await makePng();
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
+    return toPng(cardRef.current, { width: CW, height: CH, pixelRatio: EXPORT, cacheBust: true });
   }
 
   async function withBusy(fn: () => Promise<void>) {
@@ -47,14 +81,22 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
     try {
       await fn();
     } catch {
-      /* closed the share sheet, or the image failed */
+      /* share sheet closed, or the image failed */
     } finally {
       setBusy(false);
     }
   }
 
-  // Instagram has no web share link. On phones we open the share sheet with the image
-  // (pick Instagram → Story). On desktop we download the image so it can be posted from the app.
+  const download = () =>
+    withBusy(async () => {
+      const a = document.createElement("a");
+      a.href = await makePng();
+      a.download = fileName;
+      a.click();
+    });
+
+  // Instagram has no web share link: on phones we open the share sheet with the image (pick Instagram → Story);
+  // on a computer we save the image instead.
   const shareInstagram = () =>
     withBusy(async () => {
       const blob = await (await fetch(await makePng())).blob();
@@ -62,145 +104,38 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
       } else {
-        await download();
-        flash("saved ✦ open Instagram → ur story → add this pic");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        flash("saved ✦ open insta → ur story → add this pic");
       }
     });
 
   const shareX = () => window.open(`https://x.com/intent/post?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
   const shareFacebook = () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, "_blank", "noopener");
 
-  const btn = "rounded-xl border-2 border-ink py-2.5 text-sm font-bold shadow-[3px_3px_0_#1d1414] transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#1d1414] disabled:opacity-50";
-
   return (
-    <>
-      <h2 className="sign text-center text-[34px] leading-none text-hotpink">post it, bestie</h2>
-      <div className="relative rotate-[-2deg] overflow-hidden rounded-lg border-2 border-ink shadow-[5px_5px_0_#1d1414]" style={{ width: W * PREVIEW, height: H * PREVIEW }}>
-        <div ref={cardRef} style={{ width: W, height: H, transform: `scale(${PREVIEW})`, transformOrigin: "top left" }}>
-          <Card data={data} host={typeof window !== "undefined" ? window.location.host : ""} />
-        </div>
-      </div>
-      <div className="grid w-full grid-cols-2 gap-2.5">
-        <button onClick={shareX} className={`${btn} bg-ink text-white`}>
-          share on X
-        </button>
-        <button onClick={shareInstagram} disabled={busy} className={`${btn} text-white`} style={{ background: "linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)" }}>
-          insta story
-        </button>
-        <button onClick={shareFacebook} className={`${btn} bg-[#1877f2] text-white`}>
-          facebook
-        </button>
-        <button onClick={() => withBusy(download)} disabled={busy} className={`${btn} bg-butter`}>
-          {busy ? "gluing…" : "save image"}
-        </button>
-      </div>
-      <button onClick={onReset} className="font-hand text-2xl text-ink underline decoration-wavy decoration-hotpink underline-offset-4">
-        wrap someone else →
-      </button>
-      {toast && (
-        <p data-no-nav className="paper absolute inset-x-6 bottom-6 z-40 rotate-[-1deg] px-4 py-3 text-center font-mono text-xs font-bold">
-          {toast}
-        </p>
-      )}
-    </>
-  );
-}
-
-/** The 1080×1920 scrapbook image people post to their story. */
-function Card({ data, host }: { data: Wrapped; host: string }) {
-  const paper: CSSProperties = { background: "#fffdf7", boxShadow: "0 30px 50px -20px rgba(60,20,10,.55)", position: "relative" };
-  const tape = (s: CSSProperties): CSSProperties => ({ position: "absolute", width: 200, height: 54, background: "rgba(255,216,77,.8)", ...s });
-  const rows: [string, string][] = [
-    ["POSTS", data.totals.posts.toLocaleString()],
-    ["LIKES", data.totals.likesReceived.toLocaleString()],
-    ["HOURS ON X", data.timeOnX.hours.toLocaleString()],
-    ["PHOTOS + VIDEOS", (data.media.photos + data.media.videos).toLocaleString()],
-    ["PEAK HOUR", formatHour(data.peakHour)],
-    ["WORD OF THE YEAR", data.topWords[0] ? `"${data.topWords[0].word}"` : "—"],
-  ];
-
-  return (
-    <div className="bg-checker-orange" style={{ width: W, height: H, position: "relative", overflow: "hidden", fontFamily: "var(--font-sans)", color: "#1d1414", backgroundSize: "120px 120px" }}>
-      {/* sign */}
-      <div style={{ ...paper, position: "absolute", top: 90, left: 90, right: 90, padding: "50px 40px 36px", textAlign: "center", transform: "rotate(-2deg)" }}>
-        <span style={tape({ top: -26, left: 40, transform: "rotate(-12deg)" })} />
-        <span style={tape({ top: -26, right: 40, transform: "rotate(10deg)", background: "rgba(255,79,163,.75)" })} />
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 26, letterSpacing: 8, opacity: 0.6, fontWeight: 700 }}>MY {data.year} ON X</div>
-        <div className="sign" style={{ fontSize: 150, lineHeight: 0.95, color: "#ff4fa3", marginTop: 10, WebkitTextStroke: "4px #1d1414", textShadow: "8px 8px 0 #1d1414" }}>
-          X Wrapped
-        </div>
-      </div>
-
-      {/* polaroid */}
-      <div style={{ ...paper, position: "absolute", top: 470, left: 110, width: 400, padding: "22px 22px 12px", transform: "rotate(-6deg)" }}>
-        <span style={tape({ top: -24, left: 100, transform: "rotate(-4deg)", background: "rgba(140,207,255,.85)" })} />
-        <Avatar person={data.profile} size={356} square />
-        <div style={{ fontFamily: "var(--font-hand)", fontSize: 50, textAlign: "center", marginTop: 6 }}>@{data.profile.username}</div>
-      </div>
-
-      {/* persona sticker */}
-      <div
-        style={{
-          position: "absolute",
-          top: 500,
-          right: 90,
-          width: 440,
-          height: 440,
-          borderRadius: "50%",
-          background: "#ff4fa3",
-          boxShadow: "0 0 0 14px #fff, 0 30px 40px -14px rgba(0,0,0,.5)",
-          transform: "rotate(8deg)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textAlign: "center",
-          padding: 40,
-        }}
-      >
-        <div style={{ fontSize: 130, lineHeight: 1 }}>{data.persona.emoji}</div>
-        <div className="sign" style={{ fontSize: 64, lineHeight: 1, color: "#fff", marginTop: 14, WebkitTextStroke: "2.5px #1d1414", textShadow: "4px 4px 0 #1d1414" }}>
-          {data.persona.title}
-        </div>
-      </div>
-
-      {/* receipt */}
-      <div style={{ ...paper, position: "absolute", top: 1060, left: 150, right: 150, padding: "44px 50px 50px", fontFamily: "var(--font-mono)", fontSize: 34, transform: "rotate(2deg)" }}>
-        <div style={{ textAlign: "center", fontWeight: 700, letterSpacing: 6 }}>X MART ✦ RECEIPT</div>
-        <div style={{ borderTop: "4px dashed rgba(29,20,20,.4)", margin: "26px 0" }} />
-        {rows.map(([k, v]) => (
-          <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0" }}>
-            <span>{k}</span>
-            <span style={{ fontWeight: 700 }}>{v}</span>
+    <div data-no-nav style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9, width: "100%" }}>
+      <div className="chunk display" style={{ fontSize: 17, padding: "3px 10px", transform: "rotate(-3deg)" }}>post it, bestie</div>
+      <div style={{ width: CW * PREVIEW, height: CH * PREVIEW, transform: "rotate(2deg)", boxShadow: "4px 4px 0 var(--ink)" }}>
+        <div style={{ transform: `scale(${PREVIEW})`, transformOrigin: "top left" }}>
+          <div ref={cardRef}>
+            <ShareCard data={data} host={host} />
           </div>
-        ))}
-        <div style={{ borderTop: "4px dashed rgba(29,20,20,.4)", margin: "26px 0 18px" }} />
-        <div style={{ textAlign: "center", fontFamily: "var(--font-hand)", fontSize: 50 }}>thank u for yapping ♡</div>
+        </div>
       </div>
-
-      {/* footer tag */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 90,
-          left: "50%",
-          transform: "translateX(-50%) rotate(-3deg)",
-          background: "#ffd84d",
-          border: "5px solid #1d1414",
-          borderRadius: 18,
-          boxShadow: "8px 8px 0 #1d1414",
-          padding: "18px 36px",
-          fontFamily: "var(--font-mono)",
-          fontWeight: 700,
-          fontSize: 34,
-          whiteSpace: "nowrap",
-        }}
-      >
-        get urs → {host || "X Wrapped"}
-        {data.mode === "demo" ? " · demo" : ""}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7, width: "100%" }}>
+        <button className="btn fat" style={{ background: "var(--ink)", color: "#fff" }} onClick={shareX} disabled={busy}>share on X</button>
+        <button className="btn fat" style={{ background: "linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)", color: "#fff" }} onClick={shareInstagram} disabled={busy}>insta story</button>
+        <button className="btn fat" style={{ background: "#1877f2", color: "#fff" }} onClick={shareFacebook} disabled={busy}>facebook</button>
+        <button className="btn fat" style={{ background: "#fff" }} onClick={download} disabled={busy}>{busy ? "pressing…" : "save image"}</button>
       </div>
-      <div style={{ position: "absolute", top: 1010, left: 70, fontSize: 110, transform: "rotate(-18deg)" }}>🎀</div>
-      <div style={{ position: "absolute", bottom: 230, right: 60, fontSize: 100, transform: "rotate(12deg)" }}>🌸</div>
+      {toast ? (
+        <div className="chunk mono" style={{ fontSize: 9, padding: "3px 8px" }}>{toast}</div>
+      ) : (
+        <button className="mono" onClick={onReset} style={{ fontSize: 9, color: "var(--ink)", background: "#fff", border: "2px solid var(--ink)", padding: "2px 8px", cursor: "pointer" }}>↺ wrap someone else</button>
+      )}
     </div>
   );
 }

@@ -61,6 +61,13 @@ export type PostSummary = {
   media?: Media[];
 };
 
+/** The reply where you were most heated (your words), and who set you off. */
+export type Pressed = {
+  target: Person; // the account you kept replying to
+  replies: number; // how many times you replied to them that week
+  reply: PostSummary; // your most heated reply
+};
+
 export type Persona = {
   title: string;
   emoji: string;
@@ -69,6 +76,8 @@ export type Persona = {
 
 /** The finished "Wrapped" the UI renders. */
 export type Wrapped = {
+  /** Shape version (DATA_VERSION in compute.ts). Saved results from an older shape get rebuilt. */
+  v: number;
   year: number;
   mode: "demo" | "x";
   profile: RawProfile;
@@ -83,12 +92,18 @@ export type Wrapped = {
   topPost: PostSummary | null;
   funniestReply: PostSummary | null;
   collabPost: PostSummary | null;
+  flopPost: PostSummary | null; // your original post with the least love
+  ratioPost: PostSummary | null; // your post where replies beat likes (you got ratioed)
+  pressed: Pressed | null;
+  topic: { name: string; count: number } | null; // the thing you posted about most
+  mutualTop5: Person[]; // you reply to them AND they reply to you (count = both directions)
   timeOnX: { hours: number; days: number; note: string };
   yourTop5: Person[]; // who YOU talk to most
   theirTop5: Person[]; // who talks to YOU most
   months: number[]; // 12 numbers, posts per month
   hours: number[]; // 24 numbers, posts per hour (UTC)
   topMonth: number; // 0-11
+  ghostMonth: number; // 0-11, your quietest month so far
   peakHour: number; // 0-23
   topWords: { word: string; count: number }[];
   media: {
@@ -100,4 +115,6 @@ export type Wrapped = {
   };
   topHashtags: { tag: string; count: number }[];
   persona: Persona;
+  /** "top X% of yappers" among everyone who made a Wrapped. Null until enough people have. */
+  yapperRank?: { topPercent: number; among: number } | null;
 };

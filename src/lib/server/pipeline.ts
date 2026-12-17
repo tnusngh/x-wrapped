@@ -9,7 +9,7 @@
 // On top of that the route sets CDN cache headers, so repeat visits to a shared link
 // are answered by the edge network and never reach these servers at all.
 
-import { computeWrapped } from "../compute";
+import { computeWrapped, DATA_VERSION } from "../compute";
 import { getDemoYear } from "../data/demo";
 import { getXYear, XApiError } from "../data/xapi";
 import type { Wrapped } from "../types";
@@ -34,7 +34,7 @@ const rememberLocal = (key: string, data: Wrapped) => {
   local.set(key, { at: Date.now(), data });
 };
 
-const cacheKey = (k: Key) => `xw:w:${k.mode}:${k.year}:${k.username}`;
+const cacheKey = (k: Key) => `xw:w${DATA_VERSION}:${k.mode}:${k.year}:${k.username}`;
 const POLL = 1.5;
 
 export async function lookup(username: string, mode: Mode, ip: string, schedule: Schedule): Promise<Lookup> {
@@ -53,6 +53,12 @@ export async function lookup(username: string, mode: Mode, ip: string, schedule:
 
   // 3: database
   const row = await store.get(k);
+
+  // Saved by an older version of the app (different shape): rebuild it instead of serving it.
+  if (row?.data && (row.data.v ?? 0) < DATA_VERSION) {
+    await start(k, schedule, false); // claim() only takes it if nobody else is already rebuilding it
+    return { kind: "pending", retryAfter: POLL, queued: false };
+  }
 
   if (row?.data && (row.status === "ready" || row.status === "pending")) {
     let refreshing = row.status === "pending";
@@ -105,6 +111,7 @@ async function runFetch(k: Key) {
   try {
     const raw = k.mode === "x" ? await getXYear(k.username, k.year, config.xToken) : await getDemoYear(k.username, k.year);
     const data = computeWrapped(raw, k.mode);
+    data.yapperRank = await kv.rankYapper(`${k.mode}:${k.year}`, k.username, data.totals.posts).catch(() => null);
     await store.saveReady(k, data);
     await kv.setCached(cacheKey(k), JSON.stringify(data)).catch(() => {});
     if (k.mode === "x") await store.recordUsage(raw.posts.length + raw.mentions.length).catch(() => {});
