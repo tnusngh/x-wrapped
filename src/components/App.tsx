@@ -1,0 +1,55 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Wrapped } from "@/lib/types";
+import Landing from "./Landing";
+import Loading from "./Loading";
+import Story from "./Story";
+
+type State = { step: "home" } | { step: "loading"; username: string } | { step: "done"; data: Wrapped } | { step: "error"; message: string };
+
+export default function App({ mode, year }: { mode: Wrapped["mode"]; year: number }) {
+  const [state, setState] = useState<State>({ step: "home" });
+
+  async function run(raw: string) {
+    const username = raw.trim().replace(/^@/, "").replace(/^https?:\/\/(x|twitter)\.com\//i, "").split(/[/?]/)[0];
+    if (!username) return;
+    setState({ step: "loading", username });
+    const url = new URL(window.location.href);
+    url.searchParams.set("u", username);
+    window.history.replaceState(null, "", url);
+    try {
+      const [res] = await Promise.all([
+        fetch(`/api/wrapped?username=${encodeURIComponent(username)}`),
+        new Promise((r) => setTimeout(r, 2200)), // let the loading animation breathe
+      ]);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Something went wrong.");
+      setState({ step: "done", data: json });
+    } catch (e) {
+      setState({ step: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+    }
+  }
+
+  function reset() {
+    window.history.replaceState(null, "", window.location.pathname);
+    setState({ step: "home" });
+  }
+
+  // Shared links look like /?u=username — open straight into that Wrapped.
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search).get("u");
+    if (!u) return;
+    const t = setTimeout(() => run(u)); // deferred so React's dev double-mount doesn't fetch twice
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <main className="grain">
+      {state.step === "home" && <Landing mode={mode} year={year} onSubmit={run} />}
+      {state.step === "error" && <Landing mode={mode} year={year} onSubmit={run} error={state.message} />}
+      {state.step === "loading" && <Loading username={state.username} />}
+      {state.step === "done" && <Story data={state.data} onReset={reset} />}
+    </main>
+  );
+}

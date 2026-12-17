@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 𝕏 Wrapped
 
-## Getting Started
+Type an X username → get a Spotify-Wrapped-style "year on X": total posts, your most highlighted post, the funniest reply you got, (estimated) time spent on X, your most collaborative post, your favorite 5 humans, the 5 humans who love you most, your posting rhythm, top words, a persona, and a downloadable share card plus a "Share on X" button.
 
-First, run the development server:
+Built with **Next.js + Tailwind**, deployable to **Vercel** for free.
+
+> **Demo mode:** with no X API key, the app makes up realistic sample data (same username → same result). Everything is labeled "Demo data" so nobody mistakes it for real stats. Add a key and it switches to real data automatically.
+
+---
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, type any username, hit **Wrap it →**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Turn on real X data
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Go to https://developer.x.com, sign in, and create a Project + App.
+2. Pick a plan that can **read posts**. The free tier can't read timelines. Check X's current pricing first: it's paid (a monthly tier or pay-per-use credits), and every Wrapped costs reads.
+3. In your App, open **Keys and tokens** and copy the **Bearer Token**.
+4. In this folder, copy `.env.example` to `.env.local` and paste the token:
 
-## Learn More
+   ```
+   X_BEARER_TOKEN=AAAA...your token...
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+5. Restart `npm run dev`. The "Demo mode" badge disappears and you get real data.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Keeping costs down:** `X_MAX_PAGES` and `X_MAX_MENTION_PAGES` in `.env.local` cap how many posts are fetched per Wrapped (defaults: 500 posts + 300 mentions). Results are also cached in memory for an hour per username. You can still force demo data any time with `/api/wrapped?username=jack&demo=1`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Limits of real data (worth knowing):**
+- "Time spent on X" is an **estimate** from activity. X doesn't share screen time, and the app says so.
+- "Funniest reply" = the most-liked reply to you containing laugh signals (😂 💀 lol lmao…).
+- Peak hour is shown in UTC.
+- X only returns about the last 3,200 posts of an account, and private accounts can't be read.
 
-## Deploy on Vercel
+## Deploy to Vercel (free)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Push this repo to GitHub (already done if you're reading this on GitHub).
+2. Go to https://vercel.com → **Add New… → Project** → import the `x-wrapped` repo → **Deploy**. No settings needed.
+3. Real data: in Vercel open **Project → Settings → Environment Variables**, add `X_BEARER_TOKEN` (and optionally the others from `.env.example`), then **Redeploy**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Share links look like `https://your-app.vercel.app/?u=username` and open straight into that person's Wrapped.
+
+## How the code is organized
+
+```
+src/
+  app/
+    page.tsx              the page (checks on the server whether a key is set)
+    api/wrapped/route.ts  GET /api/wrapped?username=…  → the Wrapped as JSON
+  lib/
+    data/index.ts         picks the data source: real X API or demo  ← swap/add sources here
+    data/xapi.ts          real X API v2 adapter
+    data/demo.ts          fake-data generator for demo mode
+    compute.ts            turns raw posts into stats + persona (shared by all sources)
+    types.ts              data shapes
+  components/
+    App.tsx               landing → loading → story
+    Landing.tsx, Loading.tsx
+    Story.tsx             the full-screen scroll sections
+    ShareSection.tsx      share card (PNG export), Share on X, native share
+    bits.tsx              small UI helpers
+```
+
+To add another data source (a different API, a database…), write a function that returns `RawYear` (see `types.ts`) and plug it into `lib/data/index.ts`. Nothing else changes.
+
+## Never commit secrets
+
+`.env.local` is git-ignored. Only `.env.example` (no real values) is committed.

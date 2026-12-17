@@ -1,26 +1,98 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans-x), system-ui, sans-serif;
+  --font-serif: var(--font-serif-x), Georgia, serif;
+  --color-ink: #0b0b10;
+  --color-lime: #d4ff3f;
+  --color-pink: #ff5fa8;
+  --color-violet: #7c5cff;
+  --color-sky: #46c8ff;
+  --color-sun: #ffb340;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #0b0b10;
+  color: #f5f3ee;
+  font-family: var(--font-sans);
+}
+
+/* Soft film grain over everything, for that printed-poster feel. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  z-index: 50;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Floating gradient blobs on the landing page. */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vw, -4vh) scale(1.15); }
+  100% { transform: translate(-4vw, 5vh) scale(0.95); }
+}
+
+/* Each results section reveals its children when scrolled into view. */
+.reveal > * {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal[data-in="true"] > * {
+  opacity: 1;
+  transform: none;
+}
+.reveal > *:nth-child(2) { transition-delay: 0.12s; }
+.reveal > *:nth-child(3) { transition-delay: 0.24s; }
+.reveal > *:nth-child(4) { transition-delay: 0.36s; }
+.reveal > *:nth-child(5) { transition-delay: 0.48s; }
+.reveal > *:nth-child(6) { transition-delay: 0.6s; }
+
+.snap-y-wrap {
+  height: 100svh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.snap-y-wrap::-webkit-scrollbar { display: none; }
+.snap-section {
+  min-height: 100svh;
+  scroll-snap-align: start;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee { animation: marquee 22s linear infinite; }
+
+@keyframes pop {
+  0% { transform: scale(0.6) rotate(-8deg); opacity: 0; }
+  70% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.reveal[data-in="true"] .pop { animation: pop 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.3s; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+.bob { animation: bob 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blob, .marquee, .bob { animation: none; }
+  .reveal > * { opacity: 1; transform: none; transition: none; }
 }
