@@ -1,67 +1,147 @@
 @import "tailwindcss";
 
+/* ───────── Scrapbook design system ───────── */
+
 @theme inline {
   --font-sans: var(--font-sans-x), system-ui, sans-serif;
-  --font-serif: var(--font-serif-x), Georgia, serif;
-  --color-ink: #000000;
-  --color-paper: #f4f2ee;
-  --color-muted: #8a8a8a;
-  --color-line: #222222;
+  --font-display: var(--font-display-x), Georgia, serif;
+  --font-hand: var(--font-hand-x), cursive;
+  --font-mono: var(--font-mono-x), ui-monospace, monospace;
+
+  --color-ink: #1d1414;
+  --color-cream: #fff4e2;
+  --color-tangerine: #ff5a1f;
+  --color-hotpink: #ff4fa3;
+  --color-bubble: #ffc2df;
+  --color-cherry: #e0262f;
+  --color-leaf: #2f8f4e;
+  --color-mint: #bfe8c9;
+  --color-butter: #ffd84d;
+  --color-sky: #8ccfff;
+  --color-cobalt: #2346d8;
+  --color-lilac: #cdb8f2;
 }
 
 html,
 body {
-  background: #000;
-  color: #f4f2ee;
+  background: #1d1414;
+  color: #1d1414;
   font-family: var(--font-sans);
 }
 
-/* One soft white glow instead of colorful blobs. */
-.glow {
+/* Patterned papers */
+.bg-checker-orange { background: repeating-conic-gradient(#ff5a1f 0 25%, #fff4e2 0 50%) 0 0 / 72px 72px; }
+.bg-checker-pink { background: repeating-conic-gradient(#ff4fa3 0 25%, #ffc2df 0 50%) 0 0 / 64px 64px; }
+.bg-checker-red { background: repeating-conic-gradient(#e0262f 0 25%, #fff4e2 0 50%) 0 0 / 56px 56px; }
+.bg-checker-green { background: repeating-conic-gradient(#2f8f4e 0 25%, #bfe8c9 0 50%) 0 0 / 60px 60px; }
+.bg-checker-blue { background: repeating-conic-gradient(#2346d8 0 25%, #8ccfff 0 50%) 0 0 / 64px 64px; }
+.bg-gingham {
+  background:
+    linear-gradient(90deg, rgba(255, 79, 163, 0.45) 50%, transparent 0) 0 0 / 48px 48px,
+    linear-gradient(rgba(255, 79, 163, 0.45) 50%, transparent 0) 0 0 / 48px 48px,
+    #fff4e2;
+}
+.bg-dots { background: radial-gradient(#ff5a1f 22%, transparent 24%) 0 0 / 34px 34px, #ffd84d; }
+.bg-dots-lilac { background: radial-gradient(#fff4e2 20%, transparent 22%) 0 0 / 30px 30px, #cdb8f2; }
+.bg-grid {
+  background:
+    linear-gradient(rgba(35, 70, 216, 0.18) 1px, transparent 1px) 0 0 / 26px 26px,
+    linear-gradient(90deg, rgba(35, 70, 216, 0.18) 1px, transparent 1px) 0 0 / 26px 26px,
+    #fff4e2;
+}
+.bg-lined {
+  background:
+    linear-gradient(90deg, transparent 54px, rgba(224, 38, 47, 0.55) 54px, rgba(224, 38, 47, 0.55) 56px, transparent 56px),
+    linear-gradient(transparent 33px, rgba(35, 70, 216, 0.25) 33px) 0 0 / 100% 34px,
+    #fffaf0;
+}
+.bg-stripes { background: repeating-linear-gradient(-45deg, #ffc2df 0 22px, #fff4e2 22px 44px); }
+
+/* Paper grain over everything */
+.grain::after {
+  content: "";
   position: absolute;
-  inset: auto;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.09) 0%, transparent 65%);
+  inset: 0;
   pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
-/* Sections reveal their children when scrolled into view. */
-.reveal > * {
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+/* Scrapbook pieces */
+.paper {
+  background: #fffdf7;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 14px 30px -12px rgba(60, 20, 10, 0.45);
 }
-.reveal[data-in="true"] > * {
-  opacity: 1;
-  transform: none;
+.torn-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% 96%, 96% 100%, 92% 96.5%, 87% 100%, 82% 97%, 77% 100%, 72% 96.5%, 66% 100%, 61% 97%, 55% 100%, 50% 96.5%, 44% 100%, 39% 97%, 33% 100%, 28% 96.5%, 22% 100%, 17% 97%, 11% 100%, 6% 96.5%, 0 100%);
 }
-.reveal > *:nth-child(2) { transition-delay: 0.1s; }
-.reveal > *:nth-child(3) { transition-delay: 0.2s; }
-.reveal > *:nth-child(4) { transition-delay: 0.3s; }
-.reveal > *:nth-child(5) { transition-delay: 0.4s; }
-.reveal > *:nth-child(6) { transition-delay: 0.5s; }
+.receipt-edge {
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+  padding-bottom: 22px;
+}
+.tape {
+  position: absolute;
+  width: 110px;
+  height: 30px;
+  background: rgba(255, 216, 77, 0.75);
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0 6px, transparent 6px 12px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+  z-index: 5;
+}
+.tape-pink { background-color: rgba(255, 79, 163, 0.7); }
+.tape-blue { background-color: rgba(140, 207, 255, 0.8); }
+.sticker {
+  box-shadow:
+    0 0 0 5px #fff,
+    0 10px 18px -6px rgba(0, 0, 0, 0.45);
+}
+.sign {
+  font-family: var(--font-display);
+  text-shadow:
+    3px 3px 0 #1d1414;
+  -webkit-text-stroke: 1.5px #1d1414;
+}
+.sign .e { -webkit-text-stroke: 0; text-shadow: none; }
+.font-display { font-family: var(--font-display); }
+.font-hand { font-family: var(--font-hand); }
+.font-mono { font-family: var(--font-mono); }
 
-.snap-y-wrap {
-  height: 100svh;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
+/* Story entrance: each child drops in like it's being stuck onto the page */
+@keyframes stick {
+  /* individual transform properties, so each piece keeps its own tilt (inline transform) */
+  0% { opacity: 0; translate: 0 40px; scale: 0.85; rotate: -6deg; }
+  70% { opacity: 1; translate: 0 -4px; scale: 1.03; rotate: 1deg; }
+  100% { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
 }
-.snap-y-wrap::-webkit-scrollbar { display: none; }
-.snap-section {
-  min-height: 100svh;
-  scroll-snap-align: start;
-}
+.enter > * { animation: stick 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.enter > *:nth-child(2) { animation-delay: 0.15s; }
+.enter > *:nth-child(3) { animation-delay: 0.3s; }
+.enter > *:nth-child(4) { animation-delay: 0.45s; }
+.enter > *:nth-child(5) { animation-delay: 0.6s; }
+.enter > *:nth-child(6) { animation-delay: 0.75s; }
+.enter > *:nth-child(7) { animation-delay: 0.9s; }
 
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(6px); }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 14s linear infinite; }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
 }
-.bob { animation: bob 1.8s ease-in-out infinite; }
+.wiggle { animation: wiggle 2.4s ease-in-out infinite; }
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+.floaty { animation: floaty 4s ease-in-out infinite; }
+
+/* Story progress bars */
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+.progress-fill { animation: fill linear forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bob { animation: none; }
-  .reveal > * { opacity: 1; transform: none; transition: none; }
+  .enter > *, .spin-slow, .wiggle, .floaty { animation: none !important; }
 }

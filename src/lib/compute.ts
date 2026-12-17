@@ -30,6 +30,7 @@ function summarize(p: RawPost, people?: string[]): PostSummary {
     authorUsername: p.authorUsername,
     authorName: p.authorName,
     people,
+    media: p.media.length ? p.media : undefined,
   };
 }
 
@@ -120,6 +121,12 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   const topWords = [...words].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([word, count]) => ({ word, count }));
   const topHashtags = [...tags].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([tag, count]) => ({ tag, count }));
 
+  // Media: photos, videos, gifs you posted, and the media post people loved most.
+  const mediaPosts = written.filter((p) => p.media.length);
+  const count = (t: string) => mediaPosts.reduce((n, p) => n + p.media.filter((m) => m.type === t).length, 0);
+  const byLikes = [...mediaPosts].sort((a, b) => b.likes - a.likes);
+  const gallery = byLikes.flatMap((p) => p.media.map((m) => m.url).filter((u): u is string => !!u)).slice(0, 6);
+
   // Time on X — an ESTIMATE. X doesn't share screen time, so we guess from activity:
   // ~12 min of scrolling around each original post, ~4 per reply, ~1 per repost.
   const minutes = originals.length * 12 + replies.length * 4 + reposts.length * 1;
@@ -152,7 +159,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
     timeOnX: {
       hours: hoursOnX,
       days: Math.round((hoursOnX / 24) * 10) / 10,
-      note: "Estimated from your activity — X doesn't share real screen time.",
+      note: "vibes-based estimate — X doesn't share real screen time.",
     },
     yourTop5: topPeople(yours, self),
     theirTop5: topPeople(theirs, self),
@@ -160,6 +167,13 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
     hours,
     topMonth,
     topWords,
+    media: {
+      photos: count("photo"),
+      videos: count("video"),
+      gifs: count("gif"),
+      mostLoved: byLikes[0] ? summarize(byLikes[0]) : null,
+      gallery,
+    },
     persona: pickPersona({ ...base, likesAvg: written.length ? likesReceived / written.length : 0, followers: raw.profile.followers }),
   };
 }
@@ -173,18 +187,18 @@ function pickPersona(s: {
 }): Persona {
   const { totals, peakHour } = s;
   if (totals.posts < 40)
-    return { title: "The Silent Observer", emoji: "🕵️", blurb: "You scroll, you see everything, you post when it matters." };
+    return { title: "Lurker Supreme", emoji: "🕵️", blurb: "u see everything. u say nothing. honestly iconic." };
   if (s.likesAvg > 500 || (s.followers > 0 && s.likesAvg / s.followers > 0.05))
-    return { title: "Main Character", emoji: "🎬", blurb: "The timeline moves when you post. Everyone else is an extra." };
+    return { title: "Main Character", emoji: "🎬", blurb: "the timeline literally revolves around u. no notes." };
   if (totals.replies > totals.originals * 1.5)
-    return { title: "The Reply Machine", emoji: "💬", blurb: "Why post when you can be the best part of someone else's thread?" };
+    return { title: "Reply Menace", emoji: "💬", blurb: "other people's threads? ur personal playground." };
   if (peakHour >= 0 && peakHour <= 4)
-    return { title: "3AM Poster", emoji: "🦉", blurb: "Your best takes arrive after midnight. Sleep is a suggestion." };
+    return { title: "3AM Menace", emoji: "🦉", blurb: "sleep is for people without opinions." };
   if (peakHour >= 5 && peakHour <= 8)
-    return { title: "Early Bird Shipper", emoji: "🌅", blurb: "Posting before most people find their phone." };
+    return { title: "Sunrise Poster", emoji: "🌅", blurb: "posting before ur coffee even hits. unhinged (complimentary)." };
   if (totals.reposts > totals.originals)
-    return { title: "The Curator", emoji: "🖼️", blurb: "Your reposts are a gallery. Taste is your whole brand." };
+    return { title: "Repost Curator", emoji: "🖼️", blurb: "ur reposts are a whole aesthetic. taste? immaculate." };
   if (s.topHashtags[0] && s.topHashtags[0].count > 15)
-    return { title: "Hashtag Hustler", emoji: "#️⃣", blurb: `#${s.topHashtags[0].tag} owes you royalties.` };
-  return { title: "Certified Yapper", emoji: "🗣️", blurb: "Thoughts? Posted. Opinions? Posted. Lunch? Also posted." };
+    return { title: "Hashtag Era", emoji: "#️⃣", blurb: `#${s.topHashtags[0].tag} owes u rent fr.` };
+  return { title: "Certified Yapper", emoji: "🗣️", blurb: "thoughts? posted. lunch? posted. we love the transparency." };
 }

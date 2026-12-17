@@ -1,6 +1,8 @@
 # X Wrapped
 
-Type an X username → get a Spotify-Wrapped-style "year on X": total posts, your most highlighted post, the funniest reply you got, (estimated) time spent on X, your most collaborative post, your favorite 5 humans, the 5 humans who love you most, your posting rhythm, top words, a persona, and a downloadable share card plus a "Share on X" button.
+Paste an X profile link → get a Spotify-Wrapped-style **scrapbook story** of the year: tap-through pages with checkerboard papers, taped polaroids, stickers and receipts. Pages: your profile pic polaroid, total posts (as a receipt), hours on X, word of the year, the post people loved most, your camera roll era (photos / videos / gifs + most-loved media), the funniest reply you got, your most collaborative post, your ride-or-dies (who you talk to most), who's lowkey obsessed with you (who talks to you most), your main character month + peak hour, and your X persona. Ends with a story-sized (1080×1920) share image + buttons for **X, Instagram Story and Facebook**.
+
+Story controls: tap right = next, tap left = back, hold = pause, arrow keys on desktop.
 
 Built with **Next.js + Tailwind**, deployable to **Vercel** for free.
 
@@ -38,6 +40,9 @@ Open http://localhost:3000, type any username, hit **Wrap it →**.
 - "Time spent on X" is an **estimate** from activity. X doesn't share screen time, and the app says so.
 - "Funniest reply" = the most-liked reply to you containing laugh signals (😂 💀 lol lmao…).
 - Peak hour is shown in UTC.
+- Profile pictures come from the X API in real mode; in demo mode they're fetched from unavatar.io (public profile photo), falling back to an initial.
+- Instagram has no web "share to story" link: on phones the button opens the share sheet with the image (pick Instagram → Story); on desktop it downloads the image.
+- The Facebook button shares the page link, so it only shows a preview once the app is deployed (not on localhost).
 - X only returns about the last 3,200 posts of an account, and private accounts can't be read.
 
 ## Deploy to Vercel (free)

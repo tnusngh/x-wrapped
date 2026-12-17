@@ -1,5 +1,10 @@
 // Shared shapes used by every data source and by the UI.
 
+export type Media = {
+  type: "photo" | "video" | "gif";
+  url?: string; // image URL (for videos: the preview frame). Demo data has none.
+};
+
 /** One post, in a source-neutral shape. Both the demo generator and the X API adapter produce these. */
 export type RawPost = {
   id: string;
@@ -17,6 +22,7 @@ export type RawPost = {
   inReplyToUsername?: string;
   mentions: string[]; // usernames tagged in the post (no @)
   hashtags: string[]; // without #
+  media: Media[];
 };
 
 export type RawProfile = {
@@ -52,6 +58,7 @@ export type PostSummary = {
   authorUsername: string;
   authorName?: string;
   people?: string[];
+  media?: Media[];
 };
 
 export type Persona = {
@@ -84,6 +91,13 @@ export type Wrapped = {
   topMonth: number; // 0-11
   peakHour: number; // 0-23
   topWords: { word: string; count: number }[];
+  media: {
+    photos: number;
+    videos: number;
+    gifs: number;
+    mostLoved: PostSummary | null; // the photo/video post with the most likes
+    gallery: string[]; // up to 6 image URLs from your most-liked media posts
+  };
   topHashtags: { tag: string; count: number }[];
   persona: Persona;
 };

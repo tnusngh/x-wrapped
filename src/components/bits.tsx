@@ -1,40 +1,42 @@
 "use client";
 
-// Small reusable pieces: reveal-on-scroll sections, count-up numbers, avatars, post cards.
+// Scrapbook building blocks: avatars, count-up numbers, tape, stickers, polaroids, paper posts.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Person, PostSummary } from "@/lib/types";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { PostSummary } from "@/lib/types";
 
-export function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setInView(true), { threshold: 0.2 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, inView] as const;
-}
-
-export function Section({ className = "", children, label }: { className?: string; children: ReactNode; label?: string }) {
-  const [ref, inView] = useInView<HTMLDivElement>();
+/** Profile picture with a cute fallback (initial on a colored circle) if the image can't load. */
+export function Avatar({ person, size = 48, className = "", square = false }: { person: { username: string; avatar?: string }; size?: number; className?: string; square?: boolean }) {
+  const shape = square ? "" : "rounded-full";
+  const [broken, setBroken] = useState(false);
+  const colors = ["#ff5a1f", "#ff4fa3", "#2346d8", "#2f8f4e", "#ffd84d", "#e0262f"];
+  const color = colors[[...person.username].reduce((s, c) => s + c.charCodeAt(0), 0) % colors.length];
+  if (person.avatar && !broken)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={person.avatar}
+        alt=""
+        crossOrigin="anonymous"
+        onError={() => setBroken(true)}
+        className={`shrink-0 object-cover ${shape} ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
   return (
-    <section className={`snap-section relative flex flex-col justify-center overflow-hidden px-6 pt-20 pb-14 ${className}`}>
-      <div ref={ref} data-in={inView} className="reveal mx-auto flex w-full max-w-2xl flex-col">
-        {label && <p className="mb-6 text-xs uppercase tracking-[0.35em] text-muted">{label}</p>}
-        {children}
-      </div>
-    </section>
+    <span
+      className={`font-display flex shrink-0 items-center justify-center text-white ${shape} ${className}`}
+      style={{ width: size, height: size, background: color, fontSize: size * 0.45 }}
+    >
+      {person.username[0]?.toUpperCase()}
+    </span>
   );
 }
 
-export function CountUp({ value, duration = 1400 }: { value: number; duration?: number }) {
-  const [ref, inView] = useInView<HTMLSpanElement>();
+/** Number that counts up from 0 when the slide appears. */
+export function CountUp({ value, duration = 1300 }: { value: number; duration?: number }) {
   const [n, setN] = useState(0);
   useEffect(() => {
-    if (!inView) return;
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -44,63 +46,75 @@ export function CountUp({ value, duration = 1400 }: { value: number; duration?: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, value, duration]);
-  return <span ref={ref}>{n.toLocaleString()}</span>;
+  }, [value, duration]);
+  return <>{n.toLocaleString()}</>;
 }
 
-export function Avatar({ person, size = 48 }: { person: { username: string; avatar?: string }; size?: number }) {
-  if (person.avatar)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.avatar} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover grayscale" style={{ width: size, height: size }} />;
+export function Tape({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return <span aria-hidden className={`tape ${className}`} style={style} />;
+}
+
+/** Round, rotated sticker with a white outline. */
+export function Sticker({ children, color = "#ffd84d", rotate = -10, size = 96, className = "", style }: { children: ReactNode; color?: string; rotate?: number; size?: number; className?: string; style?: CSSProperties }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-full border border-line bg-white/[0.06] font-medium text-paper"
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      className={`sticker font-display flex items-center justify-center rounded-full text-center leading-[1.05] ${className}`}
+      style={{ width: size, height: size, background: color, transform: `rotate(${rotate}deg)`, fontSize: size * 0.17, ...style }}
     >
-      {person.username[0]?.toUpperCase()}
+      {children}
     </span>
   );
 }
 
-export function PostCard({ post }: { post: PostSummary }) {
-  const date = new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** Pill-shaped label, like the little price tags in a shop window. */
+export function Label({ children, color = "#fff", rotate = -3, className = "" }: { children: ReactNode; color?: string; rotate?: number; className?: string }) {
   return (
-    <article className="rounded-2xl border border-line bg-white/[0.03] p-6 text-left">
-      <div className="flex items-center gap-3">
-        <Avatar person={{ username: post.authorUsername }} size={40} />
-        <div className="leading-tight">
-          <p className="font-medium">{post.authorName ?? post.authorUsername}</p>
-          <p className="text-sm text-muted">
+    <span
+      className={`inline-block rounded-md border-2 border-ink px-3 py-1 font-mono text-[11px] font-bold tracking-widest uppercase ${className}`}
+      style={{ background: color, transform: `rotate(${rotate}deg)`, boxShadow: "3px 3px 0 #1d1414" }}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Polaroid({ children, caption, rotate = -4, tape = "", className = "", style }: { children: ReactNode; caption?: ReactNode; rotate?: number; tape?: string; className?: string; style?: CSSProperties }) {
+  return (
+    <figure className={`paper p-3 pb-2 ${className.includes("absolute") ? "" : "relative"} ${className}`} style={{ transform: `rotate(${rotate}deg)`, ...style }}>
+      <Tape className={tape} style={{ top: -14, left: "50%", marginLeft: -55, transform: "rotate(-4deg)" }} />
+      <div className="overflow-hidden bg-ink/5">{children}</div>
+      {caption && <figcaption className="font-hand pt-1.5 text-center text-2xl leading-tight text-ink">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+/** A post, printed out and stuck onto the page. */
+export function PaperPost({ post, rotate = -2, tape = "" }: { post: PostSummary; rotate?: number; tape?: string }) {
+  const date = new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const img = post.media?.find((m) => m.url)?.url;
+  return (
+    <article className="paper torn-bottom relative p-5 pb-9 text-left" style={{ transform: `rotate(${rotate}deg)` }}>
+      <Tape className={tape} style={{ top: -12, right: 24, transform: "rotate(8deg)" }} />
+      <div className="flex items-center gap-2.5">
+        <Avatar person={{ username: post.authorUsername }} size={34} />
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-semibold">{post.authorName ?? post.authorUsername}</p>
+          <p className="truncate text-xs text-ink/50">
             @{post.authorUsername} · {date}
           </p>
         </div>
       </div>
-      <p className="mt-4 text-xl leading-snug whitespace-pre-wrap break-words">{post.text}</p>
-      <div className="mt-5 flex gap-6 text-sm text-muted">
-        <span>{post.replies.toLocaleString()} replies</span>
-        <span>{post.reposts.toLocaleString()} reposts</span>
-        <span>{post.likes.toLocaleString()} likes</span>
+      <p className="mt-3 text-[17px] leading-snug break-words whitespace-pre-wrap">{post.text}</p>
+      {img && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img} alt="" className="mt-3 max-h-44 w-full rounded-lg object-cover" />
+      )}
+      <div className="mt-3 flex gap-4 font-mono text-xs text-ink/60">
+        <span>♥ {post.likes.toLocaleString()}</span>
+        <span>↻ {post.reposts.toLocaleString()}</span>
+        <span>💬 {post.replies.toLocaleString()}</span>
       </div>
     </article>
-  );
-}
-
-export function PeopleList({ people }: { people: Person[] }) {
-  if (!people.length) return <p className="text-lg text-muted">Not enough conversations to rank yet.</p>;
-  return (
-    <ol className="flex flex-col divide-y divide-line border-y border-line">
-      {people.map((p, i) => (
-        <li key={p.username} className="flex items-center gap-4 py-3.5">
-          <span className="w-6 font-serif text-2xl italic text-muted">{i + 1}</span>
-          <Avatar person={p} size={40} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate font-medium">{p.name ?? p.username}</p>
-            <p className="truncate text-sm text-muted">@{p.username}</p>
-          </div>
-          <span className="text-sm text-muted tabular-nums">{p.count}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

@@ -51,7 +51,7 @@ export default function App({ mode, year }: { mode: Wrapped["mode"]; year: numbe
   }, []);
 
   return (
-    <main className="grain">
+    <main>
       {state.step === "home" && <Landing mode={mode} year={year} onSubmit={run} />}
       {state.step === "error" && <Landing mode={mode} year={year} onSubmit={run} error={state.message} />}
       {state.step === "loading" && <Loading username={state.username} />}

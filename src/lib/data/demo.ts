@@ -124,7 +124,10 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
       : isReply
         ? `@${friend.u} ${pick(REPLIES)}`
         : `${pick(ORIGINALS)}${tagged.length ? " " + tagged.map((x) => "@" + x).join(" ") : ""}${hashtags.length ? " #" + hashtags[0] : ""}`;
-    const viral = rand() < 0.02 ? int(8, 30) : 1;
+    const mediaRoll = rand();
+    const media: RawPost["media"] =
+      isRepost || isReply ? [] : mediaRoll < 0.14 ? Array.from({ length: rand() < 0.25 ? int(2, 4) : 1 }, () => ({ type: "photo" as const })) : mediaRoll < 0.2 ? [{ type: "video" }] : mediaRoll < 0.23 ? [{ type: "gif" }] : [];
+    const viral = rand() < 0.02 ? int(8, 30) : media.length ? 1.6 : 1;
     const base = isReply ? 0.15 : 1;
     posts.push({
       id: `demo-${i}`,
@@ -140,6 +143,7 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
       inReplyToUsername: isReply ? friend.u : undefined,
       mentions: isReply ? [friend.u, ...tagged] : tagged,
       hashtags,
+      media,
     });
   }
 
@@ -164,6 +168,7 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
       inReplyToUsername: username,
       mentions: [username],
       hashtags: [],
+      media: [],
     });
   }
 
@@ -175,6 +180,8 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
     profile: {
       username,
       name: username.charAt(0).toUpperCase() + username.slice(1),
+      // Real public profile picture (via unavatar.io) even in demo mode; falls back to initials if missing.
+      avatar: `https://unavatar.io/x/${encodeURIComponent(username)}?fallback=false`,
       followers: Math.floor(200 + rand() ** 2 * 20000 * fame),
       following: int(100, 1500),
     },

@@ -2,24 +2,23 @@
 
 import { useEffect, useState } from "react";
 
-const LINES = ["Reading your posts", "Counting replies", "Finding your people", "Putting it together"];
+const LINES = ["stalking your timeline (respectfully)", "counting your ratios", "judging your 3am posts", "finding your besties", "cutting & gluing…"];
 
 export default function Loading({ username }: { username: string }) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((n) => Math.min(n + 1, LINES.length - 1)), 600);
+    const t = setInterval(() => setI((n) => Math.min(n + 1, LINES.length - 1)), 480);
     return () => clearInterval(t);
   }, []);
 
   return (
-    <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div className="glow h-[70vh] w-[70vh]" />
-      <p className="relative text-xs uppercase tracking-[0.35em] text-muted">@{username}</p>
-      <p key={i} className="relative mt-4 font-serif text-4xl italic sm:text-5xl">
-        {LINES[i]}…
-      </p>
-      <div className="relative mt-10 h-px w-48 overflow-hidden bg-line">
-        <div className="h-full bg-paper transition-all duration-500" style={{ width: `${((i + 1) / LINES.length) * 100}%` }} />
+    <section className="bg-checker-pink grain relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
+      <span className="spin-slow text-8xl">🌼</span>
+      <div className="paper mt-8 rotate-[-2deg] px-6 py-4">
+        <p className="font-mono text-xs font-bold tracking-[0.25em] text-ink/60 uppercase">@{username}</p>
+        <p key={i} className="font-hand mt-1 text-3xl text-ink">
+          {LINES[i]}…
+        </p>
       </div>
     </section>
   );
