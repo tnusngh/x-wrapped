@@ -197,8 +197,7 @@ export async function getDemoYear(username: string, year: number): Promise<RawYe
     profile: {
       username,
       name: username.charAt(0).toUpperCase() + username.slice(1),
-      // Real public profile picture (via unavatar.io) even in demo mode; falls back to initials if missing.
-      avatar: `https://unavatar.io/x/${encodeURIComponent(username)}?fallback=false`,
+      // No photo in demo mode (unavatar.io stopped serving X photos): the CD shows its plain label instead.
       followers: Math.floor(200 + rand() ** 2 * 20000 * fame),
       following: int(100, 1500),
     },

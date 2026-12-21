@@ -69,18 +69,17 @@ export function Avatar({ person, size, i = 0, style }: { person: { username: str
 
 /** The holographic CD. With a person, their photo sits in the middle. */
 export function Disc({ size, person, spin = "spin", style }: { size: number; person?: { username: string; avatar?: string }; spin?: "spin" | "spin-fast" | ""; style?: CSSProperties }) {
+  // No photo (or it failed to load) → the plain shiny label, never an empty silhouette.
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = person?.avatar && failed !== person.avatar ? person.avatar : null;
   return (
     <div className={`disc ${spin}`} style={{ width: size, ...style }}>
-      <div className={`label ${person ? "" : "blank"}`} style={person ? { background: PHOTO } : undefined}>
-        {person?.avatar && <DiscPhoto src={person.avatar} />}
+      <div className={`label ${photo ? "" : "blank"}`} style={photo ? { background: PHOTO } : undefined}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo && <img src={photo} alt="" crossOrigin="anonymous" onError={() => setFailed(photo)} />}
       </div>
     </div>
   );
-}
-function DiscPhoto({ src }: { src: string }) {
-  const [ok, setOk] = useState(true);
-  // eslint-disable-next-line @next/next/no-img-element
-  return ok ? <img src={src} alt="" crossOrigin="anonymous" onError={() => setOk(false)} /> : null;
 }
 
 /** The X-star sticker: a four-point star turned into an X, stepped gradient yellow → violet → deep purple. */
