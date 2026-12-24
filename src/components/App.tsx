@@ -33,7 +33,8 @@ export default function App({ mode, year, signIn = false }: { mode: Wrapped["mod
       .split(/[/?#]/)[0];
     if (!username) return;
     setState({ step: "loading", username, progress: "starting" });
-    window.history.replaceState(null, "", `/u/${encodeURIComponent(username)}`);
+    const slide = new URLSearchParams(window.location.search).get("slide"); // kept for Story (?slide=N)
+    window.history.replaceState(null, "", `/u/${encodeURIComponent(username)}${slide ? `?slide=${slide}` : ""}`);
     try {
       const [data] = await Promise.all([
         fetchWrapped(username, { fresh, onProgress: (progress) => setState({ step: "loading", username, progress }) }),

@@ -391,8 +391,10 @@ export function StoryChrome({ data, idx, total, paused = false, live = false, on
 
 export default function Story({ data, onReset }: { data: Wrapped; onReset: () => void }) {
   const [slides] = useState(() => buildSlides(data, onReset));
-  const [idx, setIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // ?slide=N opens straight on page N, frozen (used to capture each page as a picture).
+  const [still] = useState(() => Number(new URLSearchParams(window.location.search).get("slide")) || 0);
+  const [idx, setIdx] = useState(() => Math.max(0, Math.min(slides.length - 1, still - 1)));
+  const [paused, setPaused] = useState(still > 0);
   const pressAt = useRef(0);
   const slide = slides[idx];
 
@@ -433,7 +435,7 @@ export default function Story({ data, onReset }: { data: Wrapped; onReset: () =>
         onPointerLeave={() => setPaused(false)}
       >
         <Stage bg={slide.bg}>
-          <StoryChrome data={data} idx={idx} total={slides.length} paused={paused || !!slide.noAuto} live={!slide.noAuto} onEnd={() => go(1)} onClose={onReset} />
+          <StoryChrome data={data} idx={idx} total={slides.length} paused={paused || still > 0 || !!slide.noAuto} live={!slide.noAuto} onEnd={() => go(1)} onClose={onReset} />
           <div key={slide.key} className={`page enter ${slide.dark ? "dk" : ""}`}>{slide.body}</div>
           {idx === 0 && <Corners l="TAP TO SKIP ▶▶" r={`XW-${data.year}-001`} />}
         </Stage>
