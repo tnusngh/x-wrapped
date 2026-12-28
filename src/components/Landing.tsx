@@ -3,7 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import type { PayOptions } from "@/lib/server/config";
 import Coffee from "./Coffee";
-import { Corners, Disc, Stage, XStar } from "./kit";
+import InfoLinks from "./InfoLinks";
+import { Disc, Stage, XStar } from "./kit";
 
 // Which price to show first: ₹ if the visitor's clock is set to India, $ otherwise. They can switch.
 const noSub = () => () => {};
@@ -92,7 +93,7 @@ export default function Landing({ mode, year, onSubmit, error, signIn: freeSignI
           <Coffee className="lab" style={{ fontSize: 7, textDecoration: "underline", marginTop: -2 }} />
         </form>
         {pay && <form id="pay" action="/api/pay/start" method="post" />}
-        {!(pay && error) && <Corners l="SERIAL XW-2026" r="▲ 33⅓ RPM" />}
+        <InfoLinks className="lab" style={{ position: "absolute", zIndex: 3, left: 0, right: 0, bottom: 8 }} linkStyle={{ fontSize: 7, letterSpacing: ".06em", padding: "7px 6px" }} />
       </Stage>
     </div>
   );

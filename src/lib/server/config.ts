@@ -23,6 +23,10 @@ export const config = {
   // Public address of the site, used for the X login callback. Optional: defaults to the request's own origin.
   siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
 
+  // Shown publicly on the contact, refund and privacy pages.
+  supportEmail: process.env.SUPPORT_EMAIL || "",
+  supportX: process.env.SUPPORT_X || "enoughtanu",
+
   // Payments, through Dodo Payments. Each currency switches on when its product id is set.
   dodoKey: process.env.DODO_PAYMENTS_API_KEY || "",
   dodoProducts: { INR: process.env.DODO_PRODUCT_ID_INR || "", USD: process.env.DODO_PRODUCT_ID_USD || "" },
