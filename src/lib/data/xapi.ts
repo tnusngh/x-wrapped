@@ -1,8 +1,8 @@
 // REAL data source: the official X API v2. Used automatically when X_BEARER_TOKEN is set in .env.local.
 // Docs: https://docs.x.com/x-api
 //
-// Cost control: every page of 100 posts is a billed read. X_MAX_PAGES (default 2 = up to 200 of the
-// user's posts) and X_MAX_MENTION_PAGES (default 1 = up to 100 mentions) cap how much one Wrapped can cost.
+// Cost control: every post read is billed. The caller says how many (paidPosts / freePosts in server/config.ts,
+// set with X_OWN_POSTS and X_MENTION_POSTS), which caps what one Wrapped can cost.
 
 import type { RawPost, RawYear } from "../types";
 
@@ -70,20 +70,22 @@ const TWEET_FIELDS = "tweet.fields=created_at,public_metrics,entities,in_reply_t
 const MEDIA_FIELDS = "media.fields=type,url,preview_image_url";
 const USER_FIELDS = "user.fields=name,username,profile_image_url";
 
-async function pages(basePath: string, token: string, maxPages: number) {
+/** Reads at most `limit` posts (every post costs money). `more` = X had more than we took. */
+async function pages(basePath: string, token: string, limit: number) {
   const tweets: XTweet[] = [];
   const users = new Map<string, XUser>();
   const media = new Map<string, XMedia>();
   let next: string | undefined;
-  for (let i = 0; i < maxPages; i++) {
-    const page = await x<XPage>(`${basePath}${next ? `&pagination_token=${next}` : ""}`, token);
+  while (tweets.length < limit) {
+    const size = Math.max(5, Math.min(100, limit - tweets.length)); // X allows 5-100 per page
+    const page = await x<XPage>(`${basePath}&max_results=${size}${next ? `&pagination_token=${next}` : ""}`, token);
     for (const t of page.data ?? []) tweets.push(t);
     for (const u of page.includes?.users ?? []) users.set(u.id, u);
     for (const m of page.includes?.media ?? []) media.set(m.media_key, m);
     next = page.meta?.next_token;
     if (!next) break;
   }
-  return { tweets, users, media };
+  return { tweets, users, media, more: Boolean(next) };
 }
 
 function toRaw(t: XTweet, users: Map<string, XUser>, fallbackAuthor?: XUser, media?: Map<string, XMedia>): RawPost {
@@ -115,10 +117,7 @@ function toRaw(t: XTweet, users: Map<string, XUser>, fallbackAuthor?: XUser, med
   };
 }
 
-export async function getXYear(username: string, year: number, token: string): Promise<RawYear> {
-  const maxPages = Number(process.env.X_MAX_PAGES ?? 2);
-  const maxMentionPages = Number(process.env.X_MAX_MENTION_PAGES ?? 1);
-
+export async function getXYear(username: string, year: number, token: string, limit: { own: number; mentions: number }): Promise<RawYear> {
   const lookup = await x<{ data?: XUser; errors?: unknown[] }>(
     `/users/by/username/${encodeURIComponent(username)}?user.fields=name,username,profile_image_url,public_metrics,protected`,
     token,
@@ -132,8 +131,8 @@ export async function getXYear(username: string, year: number, token: string): P
   const range = `start_time=${startTime}&end_time=${endTime}`;
 
   const [own, ment] = await Promise.all([
-    pages(`/users/${user.id}/tweets?max_results=100&${range}&${TWEET_FIELDS}&expansions=in_reply_to_user_id,attachments.media_keys&${USER_FIELDS}&${MEDIA_FIELDS}`, token, maxPages),
-    pages(`/users/${user.id}/mentions?max_results=100&${range}&${TWEET_FIELDS}&expansions=author_id&${USER_FIELDS}`, token, maxMentionPages),
+    pages(`/users/${user.id}/tweets?${range}&${TWEET_FIELDS}&expansions=in_reply_to_user_id,attachments.media_keys&${USER_FIELDS}&${MEDIA_FIELDS}`, token, limit.own),
+    pages(`/users/${user.id}/mentions?${range}&${TWEET_FIELDS}&expansions=author_id&${USER_FIELDS}`, token, limit.mentions),
   ]);
 
   const allUsers = new Map([...own.users, ...ment.users]);
@@ -149,6 +148,8 @@ export async function getXYear(username: string, year: number, token: string): P
       followers: user.public_metrics?.followers_count ?? 0,
       following: user.public_metrics?.following_count ?? 0,
     },
+    // Say so when we only read part of the year, so the pages never pass it off as everything.
+    sample: own.more || ment.more ? { posts: own.tweets.length, replies: ment.tweets.length, postsCapped: own.more } : null,
     posts: own.tweets.map((t) => toRaw(t, allUsers, user, own.media)),
     mentions: ment.tweets.map((t) => toRaw(t, allUsers)),
     people: [...allUsers.values()].map((u) => ({ username: u.username, name: u.name, avatar: avatar(u.profile_image_url) })),

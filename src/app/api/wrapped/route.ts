@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const forceDemo = url.searchParams.get("demo") === "1";
     // Public lookups off (default): a typed username shows the real Wrapped only if that person signed in
     // with X; otherwise demo data. Nobody can spend the X budget by typing random names.
-    let r: Lookup | null = !forceDemo && !config.publicLookups ? await lookupReal(username) : null;
+    let r: Lookup | null = !forceDemo && !config.publicLookups ? await lookupReal(username, url.searchParams.has("fresh")) : null;
     r ??= await lookup(username, modeFor(forceDemo), ip, (job) => after(job));
     switch (r.kind) {
       case "ready":

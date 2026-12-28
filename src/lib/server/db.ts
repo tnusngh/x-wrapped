@@ -27,6 +27,8 @@ export interface Store {
   claim(k: Key): Promise<boolean>;
   saveReady(k: Key, data: Wrapped): Promise<void>;
   saveError(k: Key, message: string, code: number): Promise<void>;
+  /** Someone is retrying on purpose: give a failed job its attempts back (the short retry pause still applies). */
+  resetAttempts(k: Key): Promise<void>;
   recordUsage(postsRead: number): Promise<void>;
   ping(): Promise<boolean>;
 }
@@ -90,6 +92,9 @@ function postgresStore(url: string): Store {
         [...kp(k), message.slice(0, 500), code, config.refreshAfterHours, config.retryAfterErrorSeconds],
       );
     },
+    async resetAttempts(k) {
+      await q(`UPDATE wrapped SET attempts = 0 WHERE ${where} AND status = 'error'`, kp(k));
+    },
     async recordUsage(postsRead) {
       await q(
         `INSERT INTO x_usage (month, fetches, posts_read) VALUES ($1, 1, $2)
@@ -147,6 +152,10 @@ function memoryStore(): Store {
       if (r.data) Object.assign(r, { status: "ready", readyAt: t - config.refreshAfterHours * 3600_000 + config.retryAfterErrorSeconds * 1000 });
       else r.status = "error";
       Object.assign(r, { error: message, errorCode: code, leaseUntil: 0, updatedAt: t });
+    },
+    async resetAttempts(k) {
+      const r = rows.get(id(k));
+      if (r?.status === "error") r.attempts = 0;
     },
     async recordUsage() {},
     async ping() {

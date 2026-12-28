@@ -23,6 +23,22 @@ export const config = {
   // Public address of the site, used for the X login callback. Optional: defaults to the request's own origin.
   siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
 
+  // Payments. Each currency switches on when its keys are set. India: Razorpay. Everyone else: Dodo Payments.
+  razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
+  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || "",
+  dodoKey: process.env.DODO_PAYMENTS_API_KEY || "",
+  dodoProductId: process.env.DODO_PRODUCT_ID || "",
+  dodoLive: process.env.DODO_LIVE === "1", // off = Dodo's test mode (no real money)
+  priceInr: num(process.env.PRICE_INR, 49),
+  priceUsd: num(process.env.PRICE_USD, 1.99), // must match the product's price in the Dodo dashboard
+  // Who can sign in without paying: these X accounts, or everyone if FREE_FOR_ALL=1.
+  freeUsernames: (process.env.FREE_USERNAMES ?? "enoughtanu").toLowerCase().split(/[\s,]+/).filter(Boolean),
+  freeForAll: process.env.FREE_FOR_ALL === "1",
+
+  // How many posts one Wrapped reads from X. This IS the cost: about $0.005 per post.
+  paidPosts: { own: num(process.env.X_OWN_POSTS, 50), mentions: num(process.env.X_MENTION_POSTS, 25) },
+  freePosts: { own: 200, mentions: 100 }, // FREE_USERNAMES (the app owner's own account is billed 5x cheaper)
+
   // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
   leaseSeconds: num(process.env.FETCH_LEASE_SECONDS, 90),
   // A finished Wrapped is refreshed in the background after this many hours (old data keeps being served meanwhile).
@@ -49,4 +65,16 @@ export const config = {
 
 export type Mode = "demo" | "x";
 export const modeFor = (forceDemo: boolean): Mode => (!forceDemo && config.xToken && config.publicLookups ? "x" : "demo");
-export const signInEnabled = () => Boolean(config.xClientId);
+/** The free "Sign in with X" button. Hidden unless FREE_FOR_ALL=1; FREE_USERNAMES can still use /api/auth/x/login. */
+export const signInEnabled = () => Boolean(config.xClientId) && config.freeForAll;
+
+export type PayOptions = { INR?: string; USD?: string };
+/** Prices to show, per currency that is ready to take money. null = payments are off. */
+export function payOptions(): PayOptions | null {
+  if (!config.xClientId || config.freeForAll) return null; // nothing to deliver, or nothing to charge for
+  if (process.env.VERCEL && !config.databaseUrl) return null; // orders must be stored somewhere permanent
+  const o: PayOptions = {};
+  if (config.razorpayKeyId && config.razorpayKeySecret) o.INR = `₹${config.priceInr}`;
+  if (config.dodoKey && config.dodoProductId) o.USD = `$${config.priceUsd}`;
+  return o.INR || o.USD ? o : null;
+}

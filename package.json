@@ -10,7 +10,8 @@
     "db:migrate": "node scripts/migrate.mjs",
     "loadtest": "node scripts/loadtest.mjs",
     "fake-x": "node scripts/fake-x.mjs",
-    "test:x": "node scripts/test-x.mjs"
+    "test:x": "node scripts/test-x.mjs",
+    "test:pay": "node scripts/test-pay.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

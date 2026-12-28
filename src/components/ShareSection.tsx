@@ -34,7 +34,7 @@ export function ShareCard({ data, host }: { data: Wrapped; host: string }) {
         <span className="chunk mono" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", transform: "rotate(-2deg)", display: "inline-block", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>@{data.profile.username}</span>
       </div>
       <div style={{ position: "absolute", top: 290, left: 12, right: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        <div className="tile" style={{ transform: "rotate(-2deg)" }}><small>POSTS</small><b>{data.totals.posts.toLocaleString()}</b></div>
+        <div className="tile" style={{ transform: "rotate(-2deg)" }}><small>{data.sample?.postsCapped ? "LATEST POSTS" : "POSTS"}</small><b>{data.totals.posts.toLocaleString()}</b></div>
         <div className="tile" style={{ transform: "rotate(2deg)" }}><small>LIKES</small><b>{short(data.totals.likesReceived)}</b></div>
         <div className="tile" style={{ transform: "rotate(1.5deg)" }}><small>WORD OF THE YEAR</small><b className="gothic" style={{ fontFamily: "var(--font-gothic)", fontWeight: 400, fontSize: word.length > 9 ? 15 : 19 }}>“{word}”</b></div>
         <div className="tile" style={{ transform: "rotate(-1.5deg)" }}>
@@ -60,7 +60,7 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
   const crew = (data.mutualTop5.length >= 2 ? data.mutualTop5 : data.yourTop5).slice(0, 3);
   const tweet =
     `my ${data.year} on X just got remastered and i'm being xposed 💀\n\n` +
-    `${data.totals.posts.toLocaleString()} posts · ${data.timeOnX.hours.toLocaleString()} hrs on the timeline\n` +
+    `${data.totals.posts.toLocaleString()} ${data.sample?.postsCapped ? "latest posts" : "posts"} · ${data.timeOnX.hours.toLocaleString()} hrs on the timeline\n` +
     `word of the year: “${data.topWords[0]?.word ?? "vibes"}”\n` +
     (crew.length ? `ride or dies: ${crew.map((p) => "@" + p.username).join(" ")} 🫶 ur turn\n` : "") +
     `\nget urs 👇`;

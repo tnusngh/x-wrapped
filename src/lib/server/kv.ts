@@ -23,8 +23,10 @@ export interface KV {
   setXCooldown(seconds: number): Promise<void>;
   /** Record someone's post count and return how they rank ("top X%"), or null while too few people are ranked. */
   rankYapper(board: string, member: string, posts: number): Promise<{ topPercent: number; among: number } | null>;
-  /** Count one new X fetch against this month's budget. False = budget used up. */
-  spendBudget(): Promise<boolean>;
+  /** Count one new X fetch against this month's budget. False = budget used up. force = already paid for: count it, never refuse. */
+  spendBudget(force?: boolean): Promise<boolean>;
+  /** Is there budget left? Asked before taking money. */
+  hasBudget(): Promise<boolean>;
   ping(): Promise<boolean>;
 }
 
@@ -72,12 +74,15 @@ function redisKV(): KV {
       const [among, above] = await Promise.all([redis.zcard(key), redis.zcount(key, `(${posts}`, "+inf")]);
       return toRank(above, among);
     },
-    async spendBudget() {
+    async hasBudget() {
+      return !config.monthlyFetchBudget || Number((await redis.get(`xw:budget:${month()}`)) ?? 0) < config.monthlyFetchBudget;
+    },
+    async spendBudget(force = false) {
       if (!config.monthlyFetchBudget) return true;
       const key = `xw:budget:${month()}`;
       const n = await redis.incr(key);
       if (n === 1) await redis.expire(key, 60 * 60 * 24 * 40);
-      if (n > config.monthlyFetchBudget) {
+      if (n > config.monthlyFetchBudget && !force) {
         await redis.decr(key);
         return false;
       }
@@ -138,10 +143,13 @@ function memoryKV(): KV {
       for (const v of m.values()) if (v > posts) above++;
       return toRank(above, m.size);
     },
-    async spendBudget() {
+    async hasBudget() {
+      return !config.monthlyFetchBudget || (budget.get(month()) ?? 0) < config.monthlyFetchBudget;
+    },
+    async spendBudget(force = false) {
       if (!config.monthlyFetchBudget) return true;
       const n = (budget.get(month()) ?? 0) + 1;
-      if (n > config.monthlyFetchBudget) return false;
+      if (n > config.monthlyFetchBudget && !force) return false;
       budget.set(month(), n);
       return true;
     },

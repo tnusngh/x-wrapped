@@ -89,7 +89,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[username]">
             <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
               <div style={{ display: "flex", fontSize: 34, fontWeight: 900, color: "#0a0a0a" }}>@{data.profile.username} got xposed</div>
               <div style={{ display: "flex", gap: 22 }}>
-                {tile("POSTS", fmt(data.totals.posts))}
+                {tile(data.sample?.postsCapped ? "LATEST POSTS" : "POSTS", fmt(data.totals.posts))}
                 {tile("HRS ON X", fmt(data.timeOnX.hours))}
               </div>
               <div style={{ display: "flex" }}>{tile("WORD OF THE YEAR", `“${(data.topWords[0]?.word ?? "vibes").slice(0, 14)}”`)}</div>

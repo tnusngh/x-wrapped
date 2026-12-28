@@ -117,7 +117,9 @@ export function CountUp({ value, duration = 1200 }: { value: number; duration?: 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, duration]);
-  return <>{n.toLocaleString()}</>;
+  // Frozen picture mode (?slide=N): show the final number straight away.
+  const still = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("slide");
+  return <>{(still ? value : n).toLocaleString()}</>;
 }
 
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

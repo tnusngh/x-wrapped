@@ -1,5 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import { startSignedIn } from "@/lib/server/pipeline";
+import { config } from "@/lib/server/config";
+import { ORDER_COOKIE, orders, validOrderId } from "@/lib/server/orders";
+import { hasWrapped, startSignedIn } from "@/lib/server/pipeline";
 import { callbackUrl, COOKIE_PATH, exchangeCode, OAUTH_COOKIE, revoke, whoAmI } from "@/lib/server/xauth";
 
 // The background build keeps running after the redirect; big accounts may need a while.
@@ -32,12 +34,31 @@ export async function GET(request: NextRequest) {
     return go("/?signin=failed");
   }
 
+  const theirs = `/u/${encodeURIComponent(me.username)}?fresh=1`;
+  const vip = config.freeUsernames.includes(me.username.toLowerCase());
+  const free = vip || config.freeForAll;
+  // Paying customers keep the Wrapped they bought: signing in again just opens it.
+  if (!free && (await hasWrapped(me.username).catch(() => false))) {
+    after(() => revoke(token));
+    return go(theirs);
+  }
+
   if (me.protected) {
     after(() => revoke(token));
     return go("/?signin=private");
   }
 
-  const outcome = await startSignedIn(me.username, token, (job) =>
+  // Not free? Spend their paid order on this account. No paid order = we never read their posts from X.
+  if (!free) {
+    const order = request.cookies.get(ORDER_COOKIE)?.value;
+    const ok = validOrderId(order) && (await orders.spend(order, me.username).catch((err) => (console.error("[x-wrapped] could not spend order", err), false)));
+    if (!ok) {
+      after(() => revoke(token));
+      return go("/?signin=needpay");
+    }
+  }
+
+  const outcome = await startSignedIn(me.username, token, { paid: !free, posts: vip ? config.freePosts : config.paidPosts }, (job) =>
     after(async () => {
       try {
         await job();
@@ -53,5 +74,5 @@ export async function GET(request: NextRequest) {
   if (outcome !== "started") after(() => revoke(token)); // nothing to build with it
   if (outcome === "waitlist") return go("/?signin=waitlist");
   if (outcome === "busy") return go("/?signin=busy");
-  return go(`/u/${encodeURIComponent(me.username)}?fresh=1`);
+  return go(theirs);
 }

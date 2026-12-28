@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import App from "@/components/App";
-import { dataMode, signInEnabled, WRAPPED_YEAR } from "@/lib/data";
+import { dataMode, payOptions, signInEnabled, WRAPPED_YEAR } from "@/lib/data";
 
 // /u/username: the link people share. Same app as the home page (it reads the name from the URL),
 // plus per-person link previews so the link shows a card on X, WhatsApp, Facebook, iMessage…
@@ -32,7 +32,7 @@ async function Connection() {
 export default function SharedPage() {
   return (
     <>
-      <App mode={dataMode()} year={WRAPPED_YEAR} signIn={signInEnabled()} />
+      <App mode={dataMode()} year={WRAPPED_YEAR} signIn={signInEnabled()} pay={payOptions()} />
       <Suspense fallback={null}>
         <Connection />
       </Suspense>

@@ -37,13 +37,26 @@ Real Wrappeds come from **Sign in with X**: people tap the button, approve read-
    - Website URL: `https://x-wrapped-one.vercel.app`
 3. Copy the **OAuth 2.0 Client ID** and **Client Secret**. (These are different from the Bearer Token.)
 4. In Vercel → your project → **Settings → Environment Variables**, add `X_CLIENT_ID` and `X_CLIENT_SECRET`, then redeploy. Locally: put them in `.env.local`.
-5. Add a little credit in the X console (Billing). Reads are pay-per-use: about $0.005 per post, so up to ~$1.50 per person at the default 300 posts.
+5. Add a little credit in the X console (Billing). Reads are pay-per-use: about $0.005 per post, so ~$0.40 per person at the default 75 posts.
 
 **Keeping costs down (the defaults are set for a small first launch):**
-- `X_MAX_PAGES` / `X_MAX_MENTION_PAGES` cap posts read per Wrapped (defaults in `.env.example`: 200 own posts + 100 mentions).
+- `X_OWN_POSTS` / `X_MENTION_POSTS` cap posts read per Wrapped (50 own posts + 25 mentions). When someone posted more than that, every page says "from ur latest 50 posts" and the month chart is hidden.
 - `X_MONTHLY_FETCH_BUDGET` caps new Wrappeds per month. When it's used up, people see a friendly "we're full this month" message instead of costing more.
 - Each person is fetched once and saved in the database. Repeat visits, shared links and link previews cost nothing.
 - `X_PUBLIC_LOOKUPS=1` (with `X_BEARER_TOKEN`) would also fetch typed usernames from X. That costs the most; leave it off unless you mean it.
+
+## Payments: ₹49 in India, $1.99 everywhere else
+
+People pay first, then sign in with X, so X is never read for someone who hasn't paid. India goes through **Razorpay** (UPI, cards), everyone else through **Dodo Payments**. Both use the company's own payment page; no card details touch this site. The server asks the payment company whether the money arrived; it never trusts the browser. One payment = one X account, and a failed build can be retried without paying again.
+
+Each currency's button appears by itself once its keys are in Vercel and the site is redeployed:
+1. **Razorpay:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (test keys start with `rzp_test_`).
+2. **Dodo:** create a one-time product priced at $1.99, then set `DODO_PAYMENTS_API_KEY` and `DODO_PRODUCT_ID`. Set `DODO_LIVE=1` when you switch to live keys.
+3. `PRICE_INR` changes the ₹ price. For $, change the product in Dodo **and** `PRICE_USD`.
+
+Until then the site is demo-only, except for `FREE_USERNAMES`, who can open `/api/auth/x/login` directly. `FREE_FOR_ALL=1` gives everyone the free "Sign in with X" button instead. Refunds are done by hand in the Razorpay / Dodo dashboard.
+
+Test without real money: run `node scripts/fake-x.mjs` and `node scripts/fake-pay.mjs`, start the app with the settings at the top of those files, then `npm run test:pay`.
 
 **Limits of real data (worth knowing):**
 - "Time spent on X" is an **estimate** from activity. X doesn't share screen time, and the app says so.

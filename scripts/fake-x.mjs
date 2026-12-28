@@ -107,6 +107,8 @@ http
     if (url.pathname === "/2/users/me") return send(res, 200, { data: user(auth.slice("Bearer fake-user-".length)) });
     const page = Number((url.searchParams.get("pagination_token") ?? "p0").slice(1));
 
+    const size = Number(url.searchParams.get("max_results") ?? 10);
+    const trim = (p) => (size < p.data.length ? { ...p, data: p.data.slice(0, size), meta: { next_token: "p1" } } : p);
     let m;
     if ((m = url.pathname.match(/^\/2\/users\/by\/username\/(\w+)$/))) {
       const name = m[1].toLowerCase();
@@ -118,8 +120,8 @@ http
       }
       return send(res, 200, { data: user(name) });
     }
-    if ((m = url.pathname.match(/^\/2\/users\/u_(\w+)\/tweets$/))) return send(res, 200, ownTweets(m[1], page));
-    if ((m = url.pathname.match(/^\/2\/users\/u_(\w+)\/mentions$/))) return send(res, 200, mentions(m[1], page));
+    if ((m = url.pathname.match(/^\/2\/users\/u_(\w+)\/tweets$/))) return send(res, 200, trim(ownTweets(m[1], page)));
+    if ((m = url.pathname.match(/^\/2\/users\/u_(\w+)\/mentions$/))) return send(res, 200, trim(mentions(m[1], page)));
     send(res, 404, { title: "Not Found" });
   })
   .listen(PORT, "127.0.0.1", () => console.log(`fake X API on http://127.0.0.1:${PORT}/2`));

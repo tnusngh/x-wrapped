@@ -217,6 +217,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
     year: raw.year,
     mode,
     profile: raw.profile,
+    sample: raw.sample ?? null,
     ...base,
     topPost: topPost ? summarize(topPost) : null,
     funniestReply: funniestReply ? summarize(funniestReply) : null,

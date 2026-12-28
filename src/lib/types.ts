@@ -34,12 +34,16 @@ export type RawProfile = {
 };
 
 /** Everything a data source has to hand over. The stats are computed from this in compute.ts. */
+/** Set when we read only the latest part of someone's year. postsCapped = they posted more than we read. */
+export type Sample = { posts: number; replies: number; postsCapped: boolean };
+
 export type RawYear = {
   year: number;
   profile: RawProfile;
   posts: RawPost[]; // posts written by the user this year
   mentions: RawPost[]; // other people's posts that mention / reply to the user this year
   people?: { username: string; name?: string; avatar?: string }[]; // everyone we saw, for names + profile pics
+  sample?: Sample | null;
 };
 
 export type Person = {
@@ -116,6 +120,7 @@ export type Wrapped = {
   };
   topHashtags: { tag: string; count: number }[];
   persona: Persona;
+  sample?: Sample | null;
   /** "top X% of yappers" among everyone who made a Wrapped. Null until enough people have. */
   yapperRank?: { topPercent: number; among: number } | null;
 };

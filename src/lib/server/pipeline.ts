@@ -13,7 +13,7 @@ import { computeWrapped, DATA_VERSION } from "../compute";
 import { getDemoYear } from "../data/demo";
 import { getXYear, XApiError } from "../data/xapi";
 import type { Wrapped } from "../types";
-import { config, type Mode } from "./config";
+import { config, payOptions, type Mode } from "./config";
 import { store, type Key } from "./db";
 import { kv } from "./kv";
 
@@ -142,11 +142,12 @@ async function start(k: Key, schedule: Schedule, isNew: boolean): Promise<"start
   }
 }
 
-async function runFetch(k: Key, token = config.xToken) {
+async function runFetch(k: Key, token = config.xToken, posts = config.paidPosts) {
   try {
-    const raw = k.mode === "x" ? await getXYear(k.username, k.year, token) : await getDemoYear(k.username, k.year);
+    const raw = k.mode === "x" ? await getXYear(k.username, k.year, token, posts) : await getDemoYear(k.username, k.year);
     const data = computeWrapped(raw, k.mode);
-    data.yapperRank = await kv.rankYapper(`${k.mode}:${k.year}`, k.username, data.totals.posts).catch(() => null);
+    // Ranking a capped count against full ones would be a lie, so skip it.
+    if (!data.sample?.postsCapped) data.yapperRank = await kv.rankYapper(`${k.mode}:${k.year}`, k.username, data.totals.posts).catch(() => null);
     await store.saveReady(k, data);
     await kv.setCached(cacheKey(k), JSON.stringify(data)).catch(() => {});
     if (k.mode === "x") await store.recordUsage(raw.posts.length + raw.mentions.length).catch(() => {});
@@ -166,7 +167,7 @@ async function runFetch(k: Key, token = config.xToken) {
  * Typed usernames when public lookups are off: the real Wrapped that person made by signing in, if any.
  * Never fetches from X, so it never costs anything. null = nobody signed in as them → show demo data.
  */
-export async function lookupReal(username: string): Promise<Lookup | null> {
+export async function lookupReal(username: string, justSignedIn = false): Promise<Lookup | null> {
   const k: Key = { username: username.toLowerCase(), year: config.year, mode: "x" };
   const ck = cacheKey(k);
   const l = local.get(ck);
@@ -187,6 +188,8 @@ export async function lookupReal(username: string): Promise<Lookup | null> {
   }
   if (fresh && row.status === "pending") return { kind: "ready", data: row.data!, source: "db", refreshing: true };
   if (row.status === "pending") return { kind: "pending", retryAfter: POLL, queued: false }; // their first build is running
+  // They just signed in (maybe paid): say it failed instead of quietly showing them demo data.
+  if (row.status === "error" && justSignedIn) return { kind: "error", status: 502, message: "X glitched while we built urs 😭 if u paid, ur payment is saved: tap “already paid” in 2 min." };
   return null;
 }
 
@@ -195,25 +198,35 @@ export async function lookupReal(username: string): Promise<Lookup | null> {
  *   exists   → already have a fresh one, nothing spent
  *   started  → building (or already building)
  *   busy     → too many builds right now / retry pause after an error
- *   waitlist → this month's budget of new Wrappeds is used up
+ *   waitlist → this month's budget of new Wrappeds is used up (never for people who already paid)
  */
-export async function startSignedIn(username: string, token: string, schedule: Schedule): Promise<"exists" | "started" | "busy" | "waitlist"> {
+export async function startSignedIn(username: string, token: string, opts: { paid: boolean; posts: { own: number; mentions: number } }, schedule: Schedule): Promise<"exists" | "started" | "busy" | "waitlist"> {
   const k: Key = { username: username.toLowerCase(), year: config.year, mode: "x" };
   const row = await store.get(k);
   if (row?.status === "ready" && row.data && (row.data.v ?? 0) >= DATA_VERSION && !row.stale) return "exists";
-  if (row?.status === "pending") return "started";
+  if (row?.status === "error") await store.resetAttempts(k);
   if (!(await kv.acquireFetchSlot())) return "busy";
   let handedOff = false;
   try {
-    if (!row?.data && !(await kv.spendBudget())) return "waitlist"; // only brand-new Wrappeds count toward the budget
-    if (!(await store.claim(k))) return "busy";
+    // Taken = someone is building it right now. A crashed build (its lease ran out) is taken over here.
+    if (row?.status === "pending" && !(await store.claim(k))) return "started";
+    if (row?.status !== "pending") {
+      if (!row && !(await kv.spendBudget(opts.paid))) return "waitlist"; // only brand-new Wrappeds count toward the budget
+      if (!(await store.claim(k))) return "busy";
+    }
     handedOff = true;
     local.delete(cacheKey(k));
-    schedule(() => runFetch(k, token));
+    schedule(() => runFetch(k, token, opts.posts));
     return "started";
   } finally {
     if (!handedOff) await kv.releaseFetchSlot();
   }
+}
+
+/** Does this person already have a Wrapped (finished or being built)? Then they never need to pay again. */
+export async function hasWrapped(username: string): Promise<boolean> {
+  const row = await store.get({ username: username.toLowerCase(), year: config.year, mode: "x" });
+  return row?.status === "ready" && !!row.data && (row.data.v ?? 0) >= DATA_VERSION;
 }
 
 /** Read a finished Wrapped if we already have one. Never starts a fetch (used by link previews). */
@@ -230,5 +243,5 @@ export async function peek(username: string, mode: Mode): Promise<Wrapped | null
 
 export async function health() {
   const [db, cache] = await Promise.all([store.ping().catch(() => false), kv.ping().catch(() => false)]);
-  return { ok: db && cache, database: { kind: store.kind, ok: db }, cache: { kind: kv.kind, ok: cache }, xApi: config.xToken ? "configured" : "demo mode", signIn: config.xClientId ? "on" : "off", publicLookups: config.publicLookups };
+  return { ok: db && cache, database: { kind: store.kind, ok: db }, cache: { kind: kv.kind, ok: cache }, xApi: config.xToken ? "configured" : "demo mode", signIn: config.xClientId ? "on" : "off", payments: payOptions() ?? "off", dodoMode: config.dodoLive ? "live" : "test", publicLookups: config.publicLookups };
 }

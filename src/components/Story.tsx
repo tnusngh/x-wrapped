@@ -51,7 +51,8 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
   });
 
   // 02 total posts
-  const lots = totals.posts > 500, few = totals.posts < 100;
+  const capped = data.sample?.postsCapped; // we only read their latest posts
+  const lots = capped || totals.posts > 500, few = !capped && totals.posts < 100;
   s.push({
     key: "posts",
     label: "total posts",
@@ -68,7 +69,7 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
           <div className="r"><span>REPOSTS (free real estate)</span><span>{totals.reposts.toLocaleString()}</span></div>
           <hr />
           <div className="r" style={{ alignItems: "center" }}>
-            <span style={{ fontWeight: 700 }}>TOTAL POSTS</span>
+            <span style={{ fontWeight: 700 }}>{capped ? "LATEST POSTS" : "TOTAL POSTS"}</span>
             <span className="display" style={{ fontSize: 20, background: "var(--ink)", color: "var(--acid)", padding: "2px 6px" }}><CountUp value={totals.posts} /></span>
           </div>
           <div className="r"><span>PAID IN LIKES</span><span>♥ {totals.likesReceived.toLocaleString()}</span></div>
@@ -93,7 +94,7 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
     bg: { tex: "dark" },
     body: (
       <>
-        {tag(T(), "time spent on X")}
+        {tag(T(), capped ? `ur last ${totals.posts} posts took` : "time spent on X")}
         <div className="display" style={{ fontSize: timeOnX.hours > 999 ? 70 : 92, color: "#fff", letterSpacing: "-.05em", textShadow: "0 4px 24px rgba(0,0,0,.55)" }}><CountUp value={timeOnX.hours} /></div>
         <div className="display" style={{ fontSize: 16, color: "#fff", marginTop: -8, textShadow: "0 2px 10px rgba(0,0,0,.6)" }}>hours. on. X.</div>
         <div className="burst h" style={{ width: 110, fontSize: 12 }}>
@@ -308,7 +309,22 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
 
   // 13 rhythm
   const max = Math.max(1, ...data.months);
-  s.push({
+  // Months only mean something when we read the whole year. Otherwise show the hour they post at.
+  if (capped)
+    s.push({
+      key: "rhythm",
+      label: "peak hour",
+      bg: { tex: "ember" },
+      body: (
+        <>
+          {tag(trk + 1, "peak posting hour")}
+          <div className="display" style={{ fontSize: 54, color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,.55)" }}>{formatHour(data.peakHour)}</div>
+          <div className="mono" style={{ fontSize: 11, color: "#fff" }}>{hourVibe(data.peakHour)}</div>
+          <div className="mono" style={{ fontSize: 8, opacity: 0.8 }}>*UTC time</div>
+        </>
+      ),
+    });
+  else s.push({
     key: "rhythm",
     label: "main character month",
     bg: { tex: "ember" },
@@ -385,6 +401,11 @@ export function StoryChrome({ data, idx, total, paused = false, live = false, on
           <button className="xbtn" onClick={onClose} aria-label="Close">✕</button>
         </div>
       </div>
+      {data.sample && idx < total - 1 && (
+        <div className="mono" style={{ position: "absolute", bottom: 8, left: 0, right: 0, zIndex: 30, display: "flex", justifyContent: "center" }}>
+          <span style={{ fontSize: 7.5, background: "var(--ink)", color: "var(--bone)", padding: "2px 7px" }}>from ur latest {data.sample.posts} posts + {data.sample.replies} replies to u</span>
+        </div>
+      )}
     </>
   );
 }
@@ -436,8 +457,8 @@ export default function Story({ data, onReset }: { data: Wrapped; onReset: () =>
       >
         <Stage bg={slide.bg}>
           <StoryChrome data={data} idx={idx} total={slides.length} paused={paused || still > 0 || !!slide.noAuto} live={!slide.noAuto} onEnd={() => go(1)} onClose={onReset} />
-          <div key={slide.key} className={`page enter ${slide.dark ? "dk" : ""}`}>{slide.body}</div>
-          {idx === 0 && <Corners l="TAP TO SKIP ▶▶" r={`XW-${data.year}-001`} />}
+          <div key={slide.key} className={`page ${still ? "" : "enter"} ${slide.dark ? "dk" : ""}`}>{slide.body}</div>
+          {idx === 0 && !data.sample && <Corners l="TAP TO SKIP ▶▶" r={`XW-${data.year}-001`} />}
         </Stage>
       </div>
     </div>

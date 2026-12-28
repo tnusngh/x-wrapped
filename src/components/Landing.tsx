@@ -1,10 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import type { PayOptions } from "@/lib/server/config";
 import { Corners, Disc, Stage, XStar } from "./kit";
 
-export default function Landing({ mode, year, onSubmit, error, signIn = false }: { mode: "demo" | "x"; year: number; onSubmit: (u: string) => void; error?: string; signIn?: boolean }) {
+// Which price to show first: ₹ if the visitor's clock is set to India, $ otherwise. They can switch.
+const noSub = () => () => {};
+const inIndia = () => /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+function PayBox({ pay }: { pay: PayOptions }) {
+  const india = useSyncExternalStore(noSub, inIndia, () => false);
+  const [picked, setPicked] = useState<"INR" | "USD" | null>(null);
+  const want = picked ?? (india ? "INR" : "USD");
+  const cur = pay[want] ? want : pay.INR ? "INR" : "USD";
+  const other = cur === "INR" ? "USD" : "INR";
+  const link = { background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", color: "inherit", font: "inherit", textTransform: "inherit", letterSpacing: "inherit" } as const;
+  return (
+    <>
+      {/* a real form post: the server opens the payment page (Razorpay or Dodo), then X login, then their Wrapped */}
+      <button className="btn" type="submit" form="pay" style={{ width: "100%" }}>get my real one · {pay[cur]} ▶</button>
+      <input type="hidden" name="currency" value={cur} form="pay" />
+      <p className="lab" style={{ fontSize: 7, marginTop: -3, lineHeight: 1.6 }}>
+        pay once → 𝕏 login → real stats<br />public accounts · latest posts<br />
+        {pay[other] && <><button type="button" style={link} onClick={() => setPicked(other)}>pay {pay[other]} instead</button> · </>}
+        <a href="/api/pay/return" style={{ textDecoration: "underline" }}>already paid?</a>
+      </p>
+    </>
+  );
+}
+
+export default function Landing({ mode, year, onSubmit, error, signIn: freeSignIn = false, pay = null }: { mode: "demo" | "x"; year: number; onSubmit: (u: string) => void; error?: string; signIn?: boolean; pay?: PayOptions | null }) {
   const [value, setValue] = useState("");
+  const signIn = freeSignIn || !!pay; // both need the tighter layout
   return (
     <div className="h-svh w-full">
       <Stage bg={{ cls: "b-tech" }}>
@@ -19,15 +46,16 @@ export default function Landing({ mode, year, onSubmit, error, signIn = false }:
           }}
         >
           <div style={{ position: "relative" }}>
-            <XStar size={signIn ? 54 : 70} style={{ position: "absolute", right: signIn ? -36 : -46, top: signIn ? -18 : -26 }} />
-            <Disc size={signIn ? 84 : 118} />
+            <XStar size={pay ? 42 : signIn ? 54 : 70} style={{ position: "absolute", right: pay ? -30 : signIn ? -36 : -46, top: pay ? -6 : signIn ? -18 : -26 }} />
+            <Disc size={pay ? 66 : signIn ? 84 : 118} />
           </div>
           <div className="lab" style={{ fontSize: 9, color: "var(--bone)" }}>welcome to</div>
           <h1 className="display chrome" style={{ fontSize: 34, marginTop: -6 }}>
             X<br />Wrapped
           </h1>
           <div className="gothic acidt" style={{ fontSize: 30, marginTop: -6 }}>{year}</div>
-          {signIn && (
+          {pay && <PayBox pay={pay} />}
+          {freeSignIn && (
             <>
               {/* a plain link: the browser goes to X to approve, then comes back to /u/theirname */}
               <a className="btn" href="/api/auth/x/login" style={{ width: "100%", display: "block", textAlign: "center", textDecoration: "none" }}>
@@ -37,7 +65,7 @@ export default function Landing({ mode, year, onSubmit, error, signIn = false }:
             </>
           )}
           <label className="brk" style={{ width: "100%", border: "1.5px solid var(--chrome)", padding: 8, textAlign: "left", display: "block" }}>
-            <span className="lab">{signIn ? "or peek at any @username" : "drop ur X username (or profile link)"}</span>
+            <span className="lab">{pay ? "or free demo (fake data)" : signIn ? "or peek at any @username" : "drop ur X username (or profile link)"}</span>
             {/* 16px input scaled down so phones don't zoom in when you tap it */}
             <input
               value={value}
@@ -57,11 +85,12 @@ export default function Landing({ mode, year, onSubmit, error, signIn = false }:
             </p>
           )}
           <button className={signIn ? "btn ghost" : "btn"} style={{ width: "100%" }} type="submit">
-            {signIn ? "Peek ▶" : "Press play ▶"}
+            {pay ? "free demo ▶" : signIn ? "Peek ▶" : "Press play ▶"}
           </button>
           {!signIn && <p className="lab" style={{ fontSize: 7, marginTop: -2 }}>no login. no cap. we only read public posts.</p>}
         </form>
-        <Corners l="SERIAL XW-2026" r="▲ 33⅓ RPM" />
+        {pay && <form id="pay" action="/api/pay/start" method="post" />}
+        {!(pay && error) && <Corners l="SERIAL XW-2026" r="▲ 33⅓ RPM" />}
       </Stage>
     </div>
   );
