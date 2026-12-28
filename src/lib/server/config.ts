@@ -23,20 +23,18 @@ export const config = {
   // Public address of the site, used for the X login callback. Optional: defaults to the request's own origin.
   siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
 
-  // Payments. Each currency switches on when its keys are set. India: Razorpay. Everyone else: Dodo Payments.
-  razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
-  razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || "",
+  // Payments, through Dodo Payments. Each currency switches on when its product id is set.
   dodoKey: process.env.DODO_PAYMENTS_API_KEY || "",
-  dodoProductId: process.env.DODO_PRODUCT_ID || "",
+  dodoProducts: { INR: process.env.DODO_PRODUCT_ID_INR || "", USD: process.env.DODO_PRODUCT_ID_USD || "" },
   dodoLive: process.env.DODO_LIVE === "1", // off = Dodo's test mode (no real money)
-  priceInr: num(process.env.PRICE_INR, 49),
-  priceUsd: num(process.env.PRICE_USD, 1.99), // must match the product's price in the Dodo dashboard
+  priceInr: num(process.env.PRICE_INR, 49), // both must match the prices in the Dodo dashboard
+  priceUsd: num(process.env.PRICE_USD, 1.99),
   // Who can sign in without paying: these X accounts, or everyone if FREE_FOR_ALL=1.
   freeUsernames: (process.env.FREE_USERNAMES ?? "enoughtanu").toLowerCase().split(/[\s,]+/).filter(Boolean),
   freeForAll: process.env.FREE_FOR_ALL === "1",
 
   // How many posts one Wrapped reads from X. This IS the cost: about $0.005 per post.
-  paidPosts: { own: num(process.env.X_OWN_POSTS, 50), mentions: num(process.env.X_MENTION_POSTS, 25) },
+  paidPosts: { own: num(process.env.X_OWN_POSTS, 35), mentions: num(process.env.X_MENTION_POSTS, 15) },
   freePosts: { own: 200, mentions: 100 }, // FREE_USERNAMES (the app owner's own account is billed 5x cheaper)
 
   // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
@@ -49,7 +47,7 @@ export const config = {
 
   // Protecting the X API (the expensive, rate-limited part).
   maxConcurrentFetches: num(process.env.X_MAX_CONCURRENT_FETCHES, 25), // across ALL servers
-  monthlyFetchBudget: num(process.env.X_MONTHLY_FETCH_BUDGET, 20), // new Wrappeds per month from X (about $1.50 each); 0 = no limit
+  monthlyFetchBudget: num(process.env.X_MONTHLY_FETCH_BUDGET, 20), // new Wrappeds per month from X (about $0.25 each when paid); 0 = no limit
 
   // Protecting the site from spam (per visitor IP).
   newLookupsPerIpPer10Min: num(process.env.RATE_NEW_LOOKUPS_PER_10MIN, 15),
@@ -74,7 +72,7 @@ export function payOptions(): PayOptions | null {
   if (!config.xClientId || config.freeForAll) return null; // nothing to deliver, or nothing to charge for
   if (process.env.VERCEL && !config.databaseUrl) return null; // orders must be stored somewhere permanent
   const o: PayOptions = {};
-  if (config.razorpayKeyId && config.razorpayKeySecret) o.INR = `₹${config.priceInr}`;
-  if (config.dodoKey && config.dodoProductId) o.USD = `$${config.priceUsd}`;
+  if (config.dodoKey && config.dodoProducts.INR) o.INR = `₹${config.priceInr}`;
+  if (config.dodoKey && config.dodoProducts.USD) o.USD = `$${config.priceUsd}`;
   return o.INR || o.USD ? o : null;
 }

@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { PayOptions } from "@/lib/server/config";
+import Coffee from "./Coffee";
 import { Corners, Disc, Stage, XStar } from "./kit";
 
 // Which price to show first: ₹ if the visitor's clock is set to India, $ otherwise. They can switch.
@@ -17,7 +18,7 @@ function PayBox({ pay }: { pay: PayOptions }) {
   const link = { background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", color: "inherit", font: "inherit", textTransform: "inherit", letterSpacing: "inherit" } as const;
   return (
     <>
-      {/* a real form post: the server opens the payment page (Razorpay or Dodo), then X login, then their Wrapped */}
+      {/* a real form post: the server opens the payment page (Dodo), then X login, then their Wrapped */}
       <button className="btn" type="submit" form="pay" style={{ width: "100%" }}>get my real one · {pay[cur]} ▶</button>
       <input type="hidden" name="currency" value={cur} form="pay" />
       <p className="lab" style={{ fontSize: 7, marginTop: -3, lineHeight: 1.6 }}>
@@ -88,6 +89,7 @@ export default function Landing({ mode, year, onSubmit, error, signIn: freeSignI
             {pay ? "free demo ▶" : signIn ? "Peek ▶" : "Press play ▶"}
           </button>
           {!signIn && <p className="lab" style={{ fontSize: 7, marginTop: -2 }}>no login. no cap. we only read public posts.</p>}
+          <Coffee className="lab" style={{ fontSize: 7, textDecoration: "underline", marginTop: -2 }} />
         </form>
         {pay && <form id="pay" action="/api/pay/start" method="post" />}
         {!(pay && error) && <Corners l="SERIAL XW-2026" r="▲ 33⅓ RPM" />}

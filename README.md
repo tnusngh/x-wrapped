@@ -37,24 +37,26 @@ Real Wrappeds come from **Sign in with X**: people tap the button, approve read-
    - Website URL: `https://x-wrapped-one.vercel.app`
 3. Copy the **OAuth 2.0 Client ID** and **Client Secret**. (These are different from the Bearer Token.)
 4. In Vercel → your project → **Settings → Environment Variables**, add `X_CLIENT_ID` and `X_CLIENT_SECRET`, then redeploy. Locally: put them in `.env.local`.
-5. Add a little credit in the X console (Billing). Reads are pay-per-use: about $0.005 per post, so ~$0.40 per person at the default 75 posts.
+5. Add a little credit in the X console (Billing). Reads are pay-per-use: about $0.005 per post, so ~$0.25 per person at the default 50 posts.
 
 **Keeping costs down (the defaults are set for a small first launch):**
-- `X_OWN_POSTS` / `X_MENTION_POSTS` cap posts read per Wrapped (50 own posts + 25 mentions). When someone posted more than that, every page says "from ur latest 50 posts" and the month chart is hidden.
+- `X_OWN_POSTS` / `X_MENTION_POSTS` cap posts read per Wrapped (35 own posts + 15 mentions). When someone posted more than that, every page says "from ur latest 35 posts" and the month chart is hidden.
 - `X_MONTHLY_FETCH_BUDGET` caps new Wrappeds per month. When it's used up, people see a friendly "we're full this month" message instead of costing more.
 - Each person is fetched once and saved in the database. Repeat visits, shared links and link previews cost nothing.
 - `X_PUBLIC_LOOKUPS=1` (with `X_BEARER_TOKEN`) would also fetch typed usernames from X. That costs the most; leave it off unless you mean it.
 
 ## Payments: ₹49 in India, $1.99 everywhere else
 
-People pay first, then sign in with X, so X is never read for someone who hasn't paid. India goes through **Razorpay** (UPI, cards), everyone else through **Dodo Payments**. Both use the company's own payment page; no card details touch this site. The server asks the payment company whether the money arrived; it never trusts the browser. One payment = one X account, and a failed build can be retried without paying again.
+People pay first, then sign in with X, so X is never read for someone who hasn't paid. Everything goes through **Dodo Payments** (UPI and cards in India, cards elsewhere) on Dodo's own payment page; no card details touch this site. The server asks Dodo whether the money arrived; it never trusts the browser. One payment = one X account, and a failed build can be retried without paying again.
 
-Each currency's button appears by itself once its keys are in Vercel and the site is redeployed:
-1. **Razorpay:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (test keys start with `rzp_test_`).
-2. **Dodo:** create a one-time product priced at $1.99, then set `DODO_PAYMENTS_API_KEY` and `DODO_PRODUCT_ID`. Set `DODO_LIVE=1` when you switch to live keys.
-3. `PRICE_INR` changes the ₹ price. For $, change the product in Dodo **and** `PRICE_USD`.
+Each currency's button appears by itself once its settings are in Vercel and the site is redeployed:
+1. In Dodo, create two **one-time** products: one priced **₹49 in INR** (UPI only shows for INR prices) and one priced **$1.99 in USD**.
+2. Set `DODO_PAYMENTS_API_KEY`, `DODO_PRODUCT_ID_INR` and `DODO_PRODUCT_ID_USD`. Set `DODO_LIVE=1` when you switch to live keys.
+3. To change a price, change it in Dodo **and** in `PRICE_INR` / `PRICE_USD` (what the button shows). Dodo's minimum is about $0.50 per payment.
 
-Until then the site is demo-only, except for `FREE_USERNAMES`, who can open `/api/auth/x/login` directly. `FREE_FOR_ALL=1` gives everyone the free "Sign in with X" button instead. Refunds are done by hand in the Razorpay / Dodo dashboard.
+**Buy me a coffee:** set `NEXT_PUBLIC_COFFEE_URL` to your tip page and redeploy; a small button appears on the home and share pages. It can't go through Dodo, which doesn't allow donations.
+
+Until then the site is demo-only, except for `FREE_USERNAMES`, who can open `/api/auth/x/login` directly. `FREE_FOR_ALL=1` gives everyone the free "Sign in with X" button instead. Refunds are done by hand in the Dodo dashboard.
 
 Test without real money: run `node scripts/fake-x.mjs` and `node scripts/fake-pay.mjs`, start the app with the settings at the top of those files, then `npm run test:pay`.
 

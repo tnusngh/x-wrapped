@@ -7,7 +7,7 @@ import { neon } from "@neondatabase/serverless";
 import { config } from "./config";
 
 export type Currency = "INR" | "USD";
-export type Order = { id: string; provider: "razorpay" | "dodo"; ref: string; currency: Currency; amount: number; status: "created" | "paid"; usedBy: string | null };
+export type Order = { id: string; provider: "dodo"; ref: string; currency: Currency; amount: number; status: "created" | "paid"; usedBy: string | null };
 
 interface Orders {
   create(o: Pick<Order, "id" | "provider" | "ref" | "currency" | "amount">): Promise<void>;

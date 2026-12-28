@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS x_usage (
 -- One row per checkout. An order pays for one X account's Wrapped (see src/lib/server/orders.ts, which also creates this).
 CREATE TABLE IF NOT EXISTS orders (
   id           text        PRIMARY KEY,           -- random and unguessable
-  provider     text        NOT NULL,              -- 'razorpay' or 'dodo'
+  provider     text        NOT NULL,              -- 'dodo'
   ref          text        NOT NULL,              -- their id for the checkout
   currency     text        NOT NULL,
   amount       int         NOT NULL,              -- paise / cents

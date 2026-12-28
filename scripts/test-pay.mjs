@@ -36,17 +36,17 @@ ok(h.payments?.INR === "₹49" && h.payments?.USD === "$1.99", `prices are on: $
 
 const a = browser("10.0.0.1");
 let r = await buy(a, "INR");
-const plink = r.to.split("/").pop();
-ok(/plink_/.test(plink), "₹ opens a Razorpay page");
+const inr = r.to.split("/").pop();
+ok(/cks_inr_/.test(inr), "₹ opens a Dodo page for the ₹ product");
 r = await a("/api/pay/return");
 ok(/signin=unpaid/.test(r.to), "coming back without paying gets nothing");
-await fetch(`${PAY}/fake/pay?id=${plink}&short=1`);
-ok(/signin=unpaid/.test((await a("/api/pay/return")).to), "paying too little gets nothing");
+await fetch(`${PAY}/fake/pay?id=${inr}&short=1`);
+ok(/signin=unpaid/.test((await a("/api/pay/return")).to), "a failed payment gets nothing");
 let before = await xReads();
 ok(/signin=needpay/.test(await login(a, "sneakycat")), "signing in with an unpaid order is refused");
 ok((await xReads()) === before, "…and X posts were never read (costs nothing)");
 
-const { back } = await json(`${PAY}/fake/pay?id=${plink}`);
+const { back } = await json(`${PAY}/fake/pay?id=${inr}`);
 const other = browser("10.0.0.2"); // UPI apps may come back in a different browser
 r = await other(back);
 ok(/\/api\/auth\/x\/login$/.test(r.to), "after paying, straight to the X login (even in another browser)");
@@ -57,7 +57,7 @@ ok(/signin=private/.test(await login(other, "privateacct")), "private account is
 ok(/\/u\/payercat\?fresh=1$/.test(await login(other, "payercat")), "paid + signed in → their own page");
 const w = await result("payercat");
 ok(w.status === 200 && w.body.mode === "x", `their real Wrapped is ready (${w.status}, ${w.body?.mode})`);
-ok(w.body.totals.posts + w.body.totals.reposts === 50 && w.body.sample?.posts === 50 && w.body.sample?.replies === 25 && w.body.sample?.postsCapped, `read exactly 50 posts + 25 replies, and says so (${JSON.stringify(w.body.sample)})`);
+ok(w.body.totals.posts + w.body.totals.reposts === 35 && w.body.sample?.posts === 35 && w.body.sample?.replies === 15 && w.body.sample?.postsCapped, `read exactly 35 posts + 15 replies, and says so (${JSON.stringify(w.body.sample)})`);
 ok(/signin=needpay/.test(await login(other, "friendcat")), "one payment can't be reused for a second account");
 before = await xReads();
 ok(/\/u\/payercat/.test(await login(browser("10.0.0.3"), "payercat")) && (await xReads()) === before, "they can sign in again later for free, nothing re-read");
@@ -65,7 +65,7 @@ ok(/\/u\/payercat/.test(await login(browser("10.0.0.3"), "payercat")) && (await 
 const d = browser("10.0.0.4");
 r = await buy(d, "USD");
 const cks = r.to.split("/").pop();
-ok(/cks_/.test(cks), "$ opens a Dodo page");
+ok(/cks_usd_/.test(cks), "$ opens a Dodo page for the $ product");
 await fetch(`${PAY}/fake/pay?id=${cks}&short=1`);
 ok(/signin=unpaid/.test((await d("/api/pay/return")).to), "failed Dodo payment gets nothing");
 await fetch(`${PAY}/fake/pay?id=${cks}`);

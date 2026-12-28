@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import type { Wrapped } from "@/lib/types";
 import { texture } from "@/lib/textures";
+import Coffee from "./Coffee";
 import { Disc, short, XStar } from "./kit";
 
 // The card is laid out at 250×444 (like the design board) and exported at 1080×1920.
@@ -134,7 +135,10 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
       {toast ? (
         <div className="chunk mono" style={{ fontSize: 9, padding: "3px 8px" }}>{toast}</div>
       ) : (
-        <button className="mono" onClick={onReset} style={{ fontSize: 9, color: "var(--ink)", background: "#fff", border: "2px solid var(--ink)", padding: "2px 8px", cursor: "pointer" }}>↺ wrap someone else</button>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+          <button className="mono" onClick={onReset} style={{ fontSize: 9, color: "var(--ink)", background: "#fff", border: "2px solid var(--ink)", padding: "2px 8px", cursor: "pointer" }}>↺ wrap someone else</button>
+          <Coffee className="mono" style={{ fontSize: 9, color: "var(--ink)", background: "#ffdd3c", border: "2px solid var(--ink)", padding: "2px 8px", textDecoration: "none" }} />
+        </div>
       )}
     </div>
   );
