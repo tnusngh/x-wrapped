@@ -14,7 +14,7 @@ export const config = {
   xToken: process.env.X_BEARER_TOKEN || "",
 
   // "Sign in with X" (OAuth 2.0). People wrap their OWN account with their own login, which X bills
-  // as cheaper "owned reads". Client ID/Secret come from the X developer console (User authentication settings).
+  // at the normal rate (the cheap "owned reads" rate is only for the app owner's own account). Client ID/Secret come from the X developer console (User authentication settings).
   xClientId: process.env.X_CLIENT_ID || "",
   xClientSecret: process.env.X_CLIENT_SECRET || "",
   // Off (default): typed usernames never cost X reads. They show a real Wrapped only if that person
@@ -33,7 +33,7 @@ export const config = {
 
   // Protecting the X API (the expensive, rate-limited part).
   maxConcurrentFetches: num(process.env.X_MAX_CONCURRENT_FETCHES, 25), // across ALL servers
-  monthlyFetchBudget: num(process.env.X_MONTHLY_FETCH_BUDGET, 0), // new Wrappeds per month from X; 0 = no limit
+  monthlyFetchBudget: num(process.env.X_MONTHLY_FETCH_BUDGET, 20), // new Wrappeds per month from X (about $1.50 each); 0 = no limit
 
   // Protecting the site from spam (per visitor IP).
   newLookupsPerIpPer10Min: num(process.env.RATE_NEW_LOOKUPS_PER_10MIN, 15),

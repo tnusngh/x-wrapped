@@ -37,7 +37,7 @@ Real Wrappeds come from **Sign in with X**: people tap the button, approve read-
    - Website URL: `https://x-wrapped-one.vercel.app`
 3. Copy the **OAuth 2.0 Client ID** and **Client Secret**. (These are different from the Bearer Token.)
 4. In Vercel → your project → **Settings → Environment Variables**, add `X_CLIENT_ID` and `X_CLIENT_SECRET`, then redeploy. Locally: put them in `.env.local`.
-5. Add a little credit in the X console (Billing). Reads are pay-per-use.
+5. Add a little credit in the X console (Billing). Reads are pay-per-use: about $0.005 per post, so up to ~$1.50 per person at the default 300 posts.
 
 **Keeping costs down (the defaults are set for a small first launch):**
 - `X_MAX_PAGES` / `X_MAX_MENTION_PAGES` cap posts read per Wrapped (defaults in `.env.example`: 200 own posts + 100 mentions).
