@@ -14,7 +14,7 @@ const STOPWORDS = new Set(
     "i me my we our you your he she they them their his her im i'm it's its dont don't cant can't wont won't just like get got " +
     "have has had do does did not no yes all any some more most very really what when where who why how than too also into out " +
     "up down over about as there here one two can will would should could much many even still only every been us am rt amp " +
-    "make made going gonna want need know think thing things way day today time new now you're youre okay wait part yeah lol drop"
+    "make made going gonna want need know think thing things way day today time new now you're youre okay wait part yeah lol drop thanks thank later week month year whole something never soon please sure"
   ).split(" "),
 );
 

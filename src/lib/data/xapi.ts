@@ -29,7 +29,7 @@ type XTweet = {
   author_id?: string;
   in_reply_to_user_id?: string;
   public_metrics?: { like_count: number; retweet_count: number; reply_count: number; quote_count: number };
-  entities?: { mentions?: { username: string }[]; hashtags?: { tag: string }[] };
+  entities?: { mentions?: { id?: string; username: string }[]; hashtags?: { tag: string }[] };
   referenced_tweets?: { type: "retweeted" | "quoted" | "replied_to"; id: string }[];
   attachments?: { media_keys?: string[] };
 };
@@ -107,7 +107,7 @@ function toRaw(t: XTweet, users: Map<string, XUser>, fallbackAuthor?: XUser, med
     quotes: m?.quote_count ?? 0,
     isRepost,
     isReply,
-    inReplyToUsername: t.in_reply_to_user_id ? users.get(t.in_reply_to_user_id)?.username : undefined,
+    inReplyToUsername: t.in_reply_to_user_id ? users.get(t.in_reply_to_user_id)?.username ?? t.entities?.mentions?.find((m) => m.id === t.in_reply_to_user_id)?.username : undefined,
     mentions: (t.entities?.mentions ?? []).map((x) => x.username),
     hashtags: (t.entities?.hashtags ?? []).map((x) => x.tag),
     media: (t.attachments?.media_keys ?? [])
@@ -130,8 +130,10 @@ export async function getXYear(username: string, year: number, token: string, li
   const endTime = new Date(Math.min(Date.now() - 30_000, Date.UTC(year + 1, 0, 1))).toISOString();
   const range = `start_time=${startTime}&end_time=${endTime}`;
 
+  // X also bills every profile it attaches ("expansions"). Who a reply went to is already in the post's mentions,
+  // so we only pay for the profiles of people who mentioned them (needed for names and pictures).
   const [own, ment] = await Promise.all([
-    pages(`/users/${user.id}/tweets?${range}&${TWEET_FIELDS}&expansions=in_reply_to_user_id,attachments.media_keys&${USER_FIELDS}&${MEDIA_FIELDS}`, token, limit.own),
+    pages(`/users/${user.id}/tweets?${range}&${TWEET_FIELDS}&expansions=attachments.media_keys&${MEDIA_FIELDS}`, token, limit.own),
     pages(`/users/${user.id}/mentions?${range}&${TWEET_FIELDS}&expansions=author_id&${USER_FIELDS}`, token, limit.mentions),
   ]);
 

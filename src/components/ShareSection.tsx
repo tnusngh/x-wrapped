@@ -39,7 +39,7 @@ export function ShareCard({ data, host }: { data: Wrapped; host: string }) {
         <div className="tile" style={{ transform: "rotate(2deg)" }}><small>LIKES</small><b>{short(data.totals.likesReceived)}</b></div>
         <div className="tile" style={{ transform: "rotate(1.5deg)" }}><small>WORD OF THE YEAR</small><b className="gothic" style={{ fontFamily: "var(--font-gothic)", fontWeight: 400, fontSize: word.length > 9 ? 15 : 19 }}>“{word}”</b></div>
         <div className="tile" style={{ transform: "rotate(-1.5deg)" }}>
-          {data.yapperRank ? <><small>YAPPER RANK</small><b>top {data.yapperRank.topPercent}%</b></> : <><small>TOP HASHTAG</small><b style={{ fontSize: tag && tag.length > 9 ? Math.max(7, 112 / (tag.length + 1)) : 12, whiteSpace: "nowrap", overflowWrap: "normal" }}>{tag ? `#${tag}` : "none, humble"}</b></>}
+          {data.yapperRank ? <><small>YAPPER RANK</small><b>top {data.yapperRank.topPercent}%</b></> : <><small>TOP HASHTAG</small><b style={{ fontSize: tag && tag.length > 9 ? Math.max(7, 112 / (tag.length + 1)) : tag ? 12 : 9, whiteSpace: "nowrap", overflowWrap: "normal" }}>{tag ? `#${tag}` : "none, humble"}</b></>}
         </div>
       </div>
       <div className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "var(--ink)", color: "#fff", fontSize: 9, padding: "8px 10px", display: "flex", justifyContent: "space-between" }}>

@@ -21,6 +21,18 @@ function hourVibe(h: number) {
   return "night shift on the timeline 🌙";
 }
 
+/** Busiest hour on the viewer's own clock. We store posts per UTC hour; half-hour zones like India split evenly between two hours. */
+function localPeak(data: Wrapped) {
+  const shift = -new Date().getTimezoneOffset() / 60;
+  const lo = Math.floor(shift), part = shift - lo;
+  const local = Array(24).fill(0) as number[];
+  data.hours.forEach((n, h) => {
+    local[(((h + lo) % 24) + 24) % 24] += n * (1 - part);
+    local[(((h + lo + 1) % 24) + 24) % 24] += n * part;
+  });
+  return local.indexOf(Math.max(...local));
+}
+
 const tag = (n: number, text: string, mark?: string) => (
   <div className="tag">
     <b>{mark ?? `TRK ${String(n).padStart(2, "0")}`}</b>
@@ -31,6 +43,7 @@ const tag = (n: number, text: string, mark?: string) => (
 export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
   const { totals, timeOnX, profile } = data;
   const s: Slide[] = [];
+  const peakHour = localPeak(data);
   let trk = 0;
   const T = () => ++trk;
 
@@ -115,7 +128,7 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
       body: (
         <>
           {tag(T(), "word of the year")}
-          <div className="gothic chrome" style={{ fontSize: word.word.length > 8 ? 44 : 62, overflowWrap: "anywhere" }}>“{word.word}”</div>
+          <div className="gothic chrome" style={{ fontSize: Math.min(62, 430 / (word.word.length + 1)), whiteSpace: "nowrap" }}>“{word.word}”</div>
           <div style={{ fontSize: 12, color: "#b9bcc2" }}>
             u said it <span className="acidt mono">{word.count}</span> times.<br />it&apos;s literally ur personality
           </div>
@@ -318,9 +331,9 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
       body: (
         <>
           {tag(trk + 1, "peak posting hour")}
-          <div className="display" style={{ fontSize: 54, color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,.55)" }}>{formatHour(data.peakHour)}</div>
-          <div className="mono" style={{ fontSize: 11, color: "#fff" }}>{hourVibe(data.peakHour)}</div>
-          <div className="mono" style={{ fontSize: 8, opacity: 0.8 }}>*UTC time</div>
+          <div className="display" style={{ fontSize: 54, color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,.55)" }}>{formatHour(peakHour)}</div>
+          <div className="mono" style={{ fontSize: 11, color: "#fff" }}>{hourVibe(peakHour)}</div>
+          <div className="mono" style={{ fontSize: 8, opacity: 0.8 }}>*on ur clock</div>
         </>
       ),
     });
@@ -345,8 +358,8 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
           </div>
           <div className="brk" style={{ border: "1.5px solid var(--chrome)", padding: 7 }}>
             <div className="lab">peak hour</div>
-            <div className="mono acidt" style={{ fontSize: 18, fontWeight: 700 }}>{formatHour(data.peakHour)}</div>
-            <div className="mono" style={{ fontSize: 8, color: "var(--chrome5)" }}>{hourVibe(data.peakHour)}</div>
+            <div className="mono acidt" style={{ fontSize: 18, fontWeight: 700 }}>{formatHour(peakHour)}</div>
+            <div className="mono" style={{ fontSize: 8, color: "var(--chrome5)" }}>{hourVibe(peakHour)}</div>
           </div>
         </div>
       </>

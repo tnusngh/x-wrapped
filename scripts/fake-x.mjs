@@ -33,7 +33,7 @@ function ownTweets(name, page) {
       t.text = `@${f} ${i % 7 === 0 ? "bro what are we doing here" : "this is so real"}`;
       t.in_reply_to_user_id = `u_${f}`;
       t.referenced_tweets = [{ type: "replied_to", id: `x${i}` }];
-      t.entities = { mentions: [{ username: f }] };
+      t.entities = { mentions: [{ id: `u_${f}`, username: f }] };
     } else if (kind === 4) {
       t.text = `RT @${f}: shipping on a friday`;
       t.referenced_tweets = [{ type: "retweeted", id: `r${i}` }];
@@ -49,7 +49,7 @@ function ownTweets(name, page) {
     }
     out.push(t);
   }
-  return { data: out, includes: { users: usersIncl, media }, meta: page < 2 ? { next_token: `p${page + 1}` } : {} };
+  return { data: out, includes: { media }, meta: page < 2 ? { next_token: `p${page + 1}` } : {} };
 }
 
 function mentions(name, page) {
