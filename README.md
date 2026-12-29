@@ -45,12 +45,12 @@ Real Wrappeds come from **Sign in with X**: people tap the button, approve read-
 - Each person is fetched once and saved in the database. Repeat visits, shared links and link previews cost nothing.
 - `X_PUBLIC_LOOKUPS=1` (with `X_BEARER_TOKEN`) would also fetch typed usernames from X. That costs the most; leave it off unless you mean it.
 
-## Payments: ₹49 in India, $1.99 everywhere else
+## Payments: ₹149 in India, $1.99 everywhere else
 
 People pay first, then sign in with X, so X is never read for someone who hasn't paid. Everything goes through **Dodo Payments** (UPI and cards in India, cards elsewhere) on Dodo's own payment page; no card details touch this site. The server asks Dodo whether the money arrived; it never trusts the browser. One payment = one X account, and a failed build can be retried without paying again.
 
 Each currency's button appears by itself once its settings are in Vercel and the site is redeployed:
-1. In Dodo, create two **one-time** products: one priced **₹49 in INR** (UPI only shows for INR prices) and one priced **$1.99 in USD**.
+1. In Dodo, create two **one-time** products: one priced **₹149 in INR** (UPI only shows for INR prices) and one priced **$1.99 in USD**.
 2. Set `DODO_PAYMENTS_API_KEY`, `DODO_PRODUCT_ID_INR` and `DODO_PRODUCT_ID_USD`. Set `DODO_LIVE=1` when you switch to live keys.
 3. To change a price, change it in Dodo **and** in `PRICE_INR` / `PRICE_USD` (what the button shows). Dodo's minimum is about $0.50 per payment.
 

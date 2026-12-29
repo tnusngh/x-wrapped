@@ -31,7 +31,7 @@ export const config = {
   dodoKey: process.env.DODO_PAYMENTS_API_KEY || "",
   dodoProducts: { INR: process.env.DODO_PRODUCT_ID_INR || "", USD: process.env.DODO_PRODUCT_ID_USD || "" },
   dodoLive: process.env.DODO_LIVE === "1", // off = Dodo's test mode (no real money)
-  priceInr: num(process.env.PRICE_INR, 49), // both must match the prices in the Dodo dashboard
+  priceInr: num(process.env.PRICE_INR, 149), // both must match the prices in the Dodo dashboard
   priceUsd: num(process.env.PRICE_USD, 1.99),
   // Who can sign in without paying: these X accounts, or everyone if FREE_FOR_ALL=1.
   freeUsernames: (process.env.FREE_USERNAMES ?? "enoughtanu").toLowerCase().split(/[\s,]+/).filter(Boolean),

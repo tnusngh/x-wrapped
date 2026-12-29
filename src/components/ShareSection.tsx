@@ -74,15 +74,16 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
 
   async function makePng() {
     if (!cardRef.current) throw new Error("card missing");
-    return toPng(cardRef.current, { width: CW, height: CH, pixelRatio: EXPORT, cacheBust: true });
+    // No cacheBust: it adds ?123 to photo links, and X's photo server answers those with 404.
+    return toPng(cardRef.current, { width: CW, height: CH, pixelRatio: EXPORT });
   }
 
   async function withBusy(fn: () => Promise<void>) {
     setBusy(true);
     try {
       await fn();
-    } catch {
-      /* share sheet closed, or the image failed */
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) flash("that didn't work 😭 try again, or screenshot it"); // AbortError = they closed the share sheet
     } finally {
       setBusy(false);
     }

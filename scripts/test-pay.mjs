@@ -32,7 +32,7 @@ async function result(name) {
 }
 
 const h = await json(`${BASE}/api/health`);
-ok(h.payments?.INR === "₹49" && h.payments?.USD === "$1.99", `prices are on: ${JSON.stringify(h.payments)}`);
+ok(h.payments?.INR === "₹149" && h.payments?.USD === "$1.99", `prices are on: ${JSON.stringify(h.payments)}`);
 
 const a = browser("10.0.0.1");
 let r = await buy(a, "INR");
