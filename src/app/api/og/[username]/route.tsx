@@ -1,3 +1,4 @@
+import { bestWords } from "@/lib/words";
 import { ImageResponse } from "next/og";
 import { modeFor } from "@/lib/server/config";
 import { peek } from "@/lib/server/pipeline";
@@ -92,7 +93,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[username]">
                 {tile(data.sample?.postsCapped ? "LATEST POSTS" : "POSTS", fmt(data.totals.posts))}
                 {tile("HRS ON X", fmt(data.timeOnX.hours))}
               </div>
-              <div style={{ display: "flex" }}>{tile("WORD OF THE YEAR", `“${(data.topWords[0]?.word ?? "vibes").slice(0, 14)}”`)}</div>
+              <div style={{ display: "flex" }}>{tile("WORD OF THE YEAR", `“${(bestWords(data).word?.word ?? "vibes").slice(0, 14)}”`)}</div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 40, fontWeight: 900, color: "#0a0a0a" }}>

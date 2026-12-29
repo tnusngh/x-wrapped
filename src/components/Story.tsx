@@ -3,6 +3,7 @@
 // The story player: tap right = next, tap left = back, hold = pause, arrow keys too.
 // Every page is drawn on the 250×520 artboard from the design board and scaled to the screen.
 
+import { bestWords } from "@/lib/words";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Wrapped } from "@/lib/types";
 import { warm, type TextureName } from "@/lib/textures";
@@ -119,7 +120,7 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
   });
 
   // 04 word of the year + topic
-  const word = data.topWords[0];
+  const { word, topic } = bestWords(data);
   if (word)
     s.push({
       key: "word",
@@ -132,13 +133,13 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
           <div style={{ fontSize: 12, color: "#b9bcc2" }}>
             u said it <span className="acidt mono">{word.count}</span> times.<br />it&apos;s literally ur personality
           </div>
-          {data.topic && (
+          {topic && (
             <>
               <div style={{ width: "100%", borderTop: "1px dashed var(--chrome5)", margin: "2px 0" }} />
               <div className="lab">the thing u would not shut up about</div>
               <div className="brk" style={{ width: "100%", border: "1.5px solid var(--chrome)", padding: "8px 10px" }}>
-                <div className="display acidt" style={{ fontSize: data.topic.name.length > 14 ? 15 : 20, overflowWrap: "anywhere" }}>{data.topic.name}</div>
-                <div className="mono" style={{ fontSize: 9, color: "var(--chrome5)", marginTop: 4 }}><span style={{ color: "var(--bone)" }}>{data.topic.count} posts</span> · it&apos;s ur whole roadmap at this point</div>
+                <div className="display acidt" style={{ fontSize: topic.name.length > 14 ? 15 : 20, overflowWrap: "anywhere" }}>{topic.name}</div>
+                <div className="mono" style={{ fontSize: 9, color: "var(--chrome5)", marginTop: 4 }}><span style={{ color: "var(--bone)" }}>{topic.count} times</span> · it&apos;s ur whole roadmap at this point</div>
               </div>
             </>
           )}

@@ -1,6 +1,7 @@
 // Turns a year of raw posts into the Wrapped stats.
 // Every data source (demo or real X API) feeds RawYear in here, so the stats are always computed the same way.
 
+import { FILLER } from "./words";
 import type { Person, PostSummary, RawPost, RawYear, Wrapped, Persona } from "./types";
 
 // Signs you were pressed: replies that sound irritated.
@@ -92,7 +93,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   // Topic: the two-word phrase you used most ("ai agents", "side project"); falls back to your 2nd-favourite word.
   const bigrams = new Map<string, number>();
   for (const p of originals) {
-    const toks = p.text.toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[@#]\w+/g, " ").replace(/[^a-z' ]+/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+    const toks = p.text.toLowerCase().replace(/https?:\/\/\S+/g, " ").replace(/[@#]\w+/g, " ").replace(/[^a-z' ]+/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !STOPWORDS.has(w) && !FILLER.has(w));
     for (let i = 0; i < toks.length - 1; i++) {
       const b = `${toks[i]} ${toks[i + 1]}`;
       bigrams.set(b, (bigrams.get(b) ?? 0) + 1);
@@ -181,7 +182,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
       .replace(/[@#]\w+/g, " ")
       .replace(/[^a-z' ]+/g, " ");
     for (const w of clean.split(/\s+/)) {
-      if (w.length < 3 || STOPWORDS.has(w)) continue;
+      if (w.length < 3 || STOPWORDS.has(w) || FILLER.has(w)) continue;
       words.set(w, (words.get(w) ?? 0) + 1);
     }
   }

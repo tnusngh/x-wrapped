@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import type { Wrapped } from "@/lib/types";
 import { texture } from "@/lib/textures";
+import { bestWords } from "@/lib/words";
 import Coffee from "./Coffee";
 import { Disc, short, XStar } from "./kit";
 
@@ -16,7 +17,7 @@ const EXPORT = 1080 / CW;
 const PREVIEW = 0.56;
 
 export function ShareCard({ data, host }: { data: Wrapped; host: string }) {
-  const word = data.topWords[0]?.word ?? "vibes";
+  const word = bestWords(data).word?.word ?? "vibes";
   const tag = data.topHashtags[0]?.tag;
   return (
     <div style={{ width: CW, height: CH, position: "relative", overflow: "hidden", border: "3px solid var(--ink)", background: `url(${texture("neon2", 750, 1332)}) center/cover`, fontFamily: "var(--font-body)" }}>
@@ -62,7 +63,7 @@ export default function ShareSlide({ data, onReset }: { data: Wrapped; onReset: 
   const tweet =
     `my ${data.year} on X just got remastered and i'm being xposed 💀\n\n` +
     `${data.totals.posts.toLocaleString()} ${data.sample?.postsCapped ? "latest posts" : "posts"} · ${data.timeOnX.hours.toLocaleString()} hrs on the timeline\n` +
-    `word of the year: “${data.topWords[0]?.word ?? "vibes"}”\n` +
+    `word of the year: “${bestWords(data).word?.word ?? "vibes"}”\n` +
     (crew.length ? `ride or dies: ${crew.map((p) => "@" + p.username).join(" ")} 🫶 ur turn\n` : "") +
     `\nget urs 👇`;
   const fileName = `x-wrapped-${data.profile.username}-${data.year}.png`;
