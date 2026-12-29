@@ -76,7 +76,7 @@ ok(/\/u\/dollarcat/.test(race[0]), "Dodo customer gets their Wrapped");
 ok(/signin=noorder/.test((await browser("10.0.0.5")("/api/pay/return?order=" + "f".repeat(32))).to), "made-up order ids are refused");
 ok(/\/u\/enoughtanu/.test(await login(browser("10.0.0.6"), "enoughtanu")), "the owner gets in free");
 const own = await result("enoughtanu");
-ok(own.body?.totals?.posts + own.body?.totals?.reposts === 200, `…and reads the fuller 200 posts (${own.body?.sample?.posts})`);
+ok(own.body?.totals?.posts + own.body?.totals?.reposts === 300 && !own.body.sample, `…and reads the whole year (${own.body?.totals?.posts + own.body?.totals?.reposts} posts)`);
 ok((await json(`${PAY}/fake/count`)).styled, "Dodo's page is asked to use our colors");
 await fetch(`${PAY}/fake/nostyle`);
 ok(/cks_inr_/.test((await buy(browser("10.0.0.7"), "INR")).to), "if Dodo refuses the styling, checkout still opens");

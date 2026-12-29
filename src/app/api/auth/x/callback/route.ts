@@ -5,7 +5,7 @@ import { hasWrapped, startSignedIn } from "@/lib/server/pipeline";
 import { callbackUrl, COOKIE_PATH, exchangeCode, OAUTH_COOKIE, revoke, whoAmI } from "@/lib/server/xauth";
 
 // The background build keeps running after the redirect; big accounts may need a while.
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // GET /api/auth/x/callback?code=…&state=… (X sends people here after they approve)
 // → builds their real Wrapped in the background with their own token, then revokes the token,

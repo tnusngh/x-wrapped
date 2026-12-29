@@ -8,6 +8,9 @@ const HEATED = /(\bbro\b|\bwhy\b|wrong|no way|\bstop\b|delete this|who asked|\br
 
 const FUNNY = /(😂|🤣|💀|😭|\blol+\b|\blmao+\b|\blmfao\b|\bha(ha)+\b|\bdead\b|i'?m crying|screaming)/i;
 
+// Never make a joke out of these (flop, ratio, funniest reply).
+const SAD = /\b(died?|dead body|deaths?|rip|killed|accidents?|injur\w*|hospital\w*|bleeding|blood|messed up|harass\w*|assault\w*|abus\w*|rape\w*|suicid\w*|funeral|passed away|cancer|depress\w*|laid off)\b/i;
+
 const STOPWORDS = new Set(
   (
     "the a an and or but if then so to of in on at for with from by is are was were be been being it its this that these those " +
@@ -67,7 +70,7 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
   const topPost = [...(originals.length ? originals : written)].sort((a, b) => engagement(b) - engagement(a))[0];
 
   // Funniest reply: someone else's reply to you that has laugh energy, ranked by likes.
-  const repliesToYou = raw.mentions.filter((m) => m.authorUsername.toLowerCase() !== self.toLowerCase());
+  const repliesToYou = raw.mentions.filter((m) => !SAD.test(m.text) && m.authorUsername.toLowerCase() !== self.toLowerCase());
   const funny = repliesToYou.filter((m) => FUNNY.test(m.text)).sort((a, b) => b.likes - a.likes)[0];
   const funniestReply = funny ?? [...repliesToYou].sort((a, b) => b.likes - a.likes)[0];
 
@@ -81,10 +84,10 @@ export function computeWrapped(raw: RawYear, mode: Wrapped["mode"]): Wrapped {
 
   // Flop era: your least-loved original (ignore the last 2 days, they're still warming up).
   const settled = originals.filter((p) => Date.now() - new Date(p.createdAt).getTime() > 2 * 86400_000);
-  const flop = [...settled].sort((a, b) => engagement(a) - engagement(b) || +new Date(b.createdAt) - +new Date(a.createdAt))[0];
+  const flop = settled.filter((p) => !SAD.test(p.text)).sort((a, b) => engagement(a) - engagement(b) || +new Date(b.createdAt) - +new Date(a.createdAt))[0];
 
   // Ratio report: replies beat likes (by the most).
-  const ratio = originals.filter((p) => p.replies >= 5 && p.replies > p.likes).sort((a, b) => b.replies - b.likes - (a.replies - a.likes))[0];
+  const ratio = originals.filter((p) => !SAD.test(p.text) && p.replies >= 5 && p.replies > p.likes).sort((a, b) => b.replies - b.likes - (a.replies - a.likes))[0];
 
   // Topic: the two-word phrase you used most ("ai agents", "side project"); falls back to your 2nd-favourite word.
   const bigrams = new Map<string, number>();

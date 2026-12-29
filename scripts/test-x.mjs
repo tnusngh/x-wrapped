@@ -86,6 +86,18 @@ ok(flaky.status === 200, `X hiccup (503) is retried and succeeds (${flaky.status
 
 const og = await fetch(`${BASE}/api/og/buildercat`);
 ok(og.status === 200 && og.headers.get("content-type") === "image/png", `link preview image renders (${og.status}, ${og.headers.get("content-type")})`);
+// The owner's partial Wrapped is redone with the whole year when they sign in again.
+const part = await wrapped("enoughtanu");
+ok(part.body?.sample?.postsCapped && part.body.sample.posts === 200, `first read is only part of the year (${part.body?.sample?.posts})`);
+await signIn("enoughtanu");
+let whole;
+for (let i = 0; i < 30; i++) {
+  whole = await (await fetch(`${BASE}/api/wrapped?username=enoughtanu&fresh=1`)).json();
+  if (!whole.sample) break;
+  await new Promise((r) => setTimeout(r, 500));
+}
+ok(!whole.sample && whole.totals?.posts + whole.totals?.reposts === 300, `owner signing in again reads the whole year (${whole.totals?.posts + whole.totals?.reposts})`);
+
 const page = await (await fetch(`${BASE}/u/buildercat`, { headers: { "user-agent": "Twitterbot/1.0" } })).text();
 ok(/og:image[^>]+\/api\/og\/buildercat/.test(page), "shared link page has the preview image tag");
 

@@ -416,7 +416,7 @@ export function StoryChrome({ data, idx, total, paused = false, live = false, on
       </div>
       {data.sample && idx < total - 1 && (
         <div className="mono" style={{ position: "absolute", bottom: 8, left: 0, right: 0, zIndex: 30, display: "flex", justifyContent: "center" }}>
-          <span style={{ fontSize: 7.5, background: "var(--ink)", color: "var(--bone)", padding: "2px 7px" }}>from ur latest {data.sample.posts} posts + {data.sample.replies} replies to u</span>
+          <span style={{ fontSize: 7.5, background: "var(--ink)", color: "var(--bone)", padding: "2px 7px" }}>{data.sample.postsCapped ? `from ur latest ${data.sample.posts} posts` : `all ur ${data.year} posts`} + {data.sample.postsCapped ? "" : "latest "}{data.sample.replies} replies to u</span>
         </div>
       )}
     </>

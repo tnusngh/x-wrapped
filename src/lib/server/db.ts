@@ -24,7 +24,7 @@ export interface Store {
   kind: "postgres" | "memory";
   get(k: Key): Promise<Row | null>;
   /** Try to become the one server fetching this key. True = you own the job now. */
-  claim(k: Key): Promise<boolean>;
+  claim(k: Key, redo?: boolean): Promise<boolean>; // redo = also take over a finished, fresh one
   saveReady(k: Key, data: Wrapped): Promise<void>;
   saveError(k: Key, message: string, code: number): Promise<void>;
   /** Someone is retrying on purpose: give a failed job its attempts back (the short retry pause still applies). */
@@ -55,7 +55,7 @@ function postgresStore(url: string): Store {
       if (!r) return null;
       return { status: r.status as Row["status"], data: (r.data as Wrapped) ?? null, error: (r.error as string) ?? null, errorCode: (r.error_code as number) ?? null, attempts: Number(r.attempts), stale: Boolean(r.stale) };
     },
-    async claim(k) {
+    async claim(k, redo = false) {
       const rows = await q(
         `INSERT INTO wrapped (username, year, mode, status, attempts, lease_until)
          VALUES ($1, $2, $3, 'pending', 1, now() + make_interval(secs => $4::float8))
@@ -68,8 +68,9 @@ function postgresStore(url: string): Store {
             OR (wrapped.status = 'error' AND wrapped.updated_at < now() - make_interval(secs => $5::float8) AND wrapped.attempts < $6::int)
             OR (wrapped.status = 'ready' AND wrapped.ready_at < now() - make_interval(hours => $7::int))
             OR (wrapped.status = 'ready' AND COALESCE((wrapped.data->>'v')::int, 0) < $8::int)
+            OR (wrapped.status = 'ready' AND $9::boolean)
          RETURNING attempts`,
-        [...kp(k), config.leaseSeconds, config.retryAfterErrorSeconds, config.maxAttempts, config.refreshAfterHours, DATA_VERSION],
+        [...kp(k), config.leaseSeconds, config.retryAfterErrorSeconds, config.maxAttempts, config.refreshAfterHours, DATA_VERSION, redo],
       );
       return rows.length > 0;
     },
@@ -124,7 +125,7 @@ function memoryStore(): Store {
       const stale = r.status === "ready" && r.readyAt < now() - config.refreshAfterHours * 3600_000;
       return { status: r.status, data: r.data, error: r.error, errorCode: r.errorCode, attempts: r.attempts, stale };
     },
-    async claim(k) {
+    async claim(k, redo = false) {
       const r = rows.get(id(k));
       const t = now();
       const lease = t + config.leaseSeconds * 1000;
@@ -136,7 +137,7 @@ function memoryStore(): Store {
         (r.status === "pending" && r.leaseUntil < t) ||
         (r.status === "error" && r.updatedAt < t - config.retryAfterErrorSeconds * 1000 && r.attempts < config.maxAttempts) ||
         (r.status === "ready" && r.readyAt < t - config.refreshAfterHours * 3600_000) ||
-        (r.status === "ready" && (r.data?.v ?? 0) < DATA_VERSION);
+        (r.status === "ready" && (redo || (r.data?.v ?? 0) < DATA_VERSION));
       if (!takeOver) return false;
       Object.assign(r, { status: "pending", attempts: r.status === "ready" ? 1 : r.attempts + 1, leaseUntil: lease, error: null, errorCode: null, updatedAt: t });
       return true;

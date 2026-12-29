@@ -149,6 +149,7 @@ async function runFetch(k: Key, token = config.xToken, posts = config.paidPosts)
     // Ranking a capped count against full ones would be a lie, so skip it.
     if (!data.sample?.postsCapped) data.yapperRank = await kv.rankYapper(`${k.mode}:${k.year}`, k.username, data.totals.posts).catch(() => null);
     await store.saveReady(k, data);
+    rememberLocal(cacheKey(k), data); // replaces an older copy after a redo
     await kv.setCached(cacheKey(k), JSON.stringify(data)).catch(() => {});
     if (k.mode === "x") await store.recordUsage(raw.posts.length + raw.mentions.length).catch(() => {});
   } catch (err) {
@@ -186,7 +187,8 @@ export async function lookupReal(username: string, justSignedIn = false): Promis
     await kv.setCached(ck, JSON.stringify(row.data)).catch(() => {});
     return { kind: "ready", data: row.data!, source: "db", refreshing: false };
   }
-  if (fresh && row.status === "pending") return { kind: "ready", data: row.data!, source: "db", refreshing: true };
+  // Being redone, or the redo failed: keep showing the good one we have.
+  if (fresh) return { kind: "ready", data: row.data!, source: "db", refreshing: row.status === "pending" };
   if (row.status === "pending") return { kind: "pending", retryAfter: POLL, queued: false }; // their first build is running
   // They just signed in (maybe paid): say it failed instead of quietly showing them demo data.
   if (row.status === "error" && justSignedIn) return { kind: "error", status: 502, message: "X glitched while we built urs 😭 if u paid, ur payment is saved: tap “already paid” in 2 min." };
@@ -203,7 +205,9 @@ export async function lookupReal(username: string, justSignedIn = false): Promis
 export async function startSignedIn(username: string, token: string, opts: { paid: boolean; posts: { own: number; mentions: number } }, schedule: Schedule): Promise<"exists" | "started" | "busy" | "waitlist"> {
   const k: Key = { username: username.toLowerCase(), year: config.year, mode: "x" };
   const row = await store.get(k);
-  if (row?.status === "ready" && row.data && (row.data.v ?? 0) >= DATA_VERSION && !row.stale) return "exists";
+  // Only read part of the year last time, and may read more now (the owner)? Then it's worth doing again.
+  const redo = !!row?.data?.sample?.postsCapped && row.data.sample.posts < opts.posts.own;
+  if (row?.status === "ready" && row.data && (row.data.v ?? 0) >= DATA_VERSION && !row.stale && !redo) return "exists";
   if (row?.status === "error") await store.resetAttempts(k);
   if (!(await kv.acquireFetchSlot())) return "busy";
   let handedOff = false;
@@ -212,7 +216,7 @@ export async function startSignedIn(username: string, token: string, opts: { pai
     if (row?.status === "pending" && !(await store.claim(k))) return "started";
     if (row?.status !== "pending") {
       if (!row && !(await kv.spendBudget(opts.paid))) return "waitlist"; // only brand-new Wrappeds count toward the budget
-      if (!(await store.claim(k))) return "busy";
+      if (!(await store.claim(k, redo))) return "busy";
     }
     handedOff = true;
     local.delete(cacheKey(k));

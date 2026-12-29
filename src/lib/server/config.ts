@@ -39,7 +39,8 @@ export const config = {
 
   // How many posts one Wrapped reads from X. This IS the cost: about $0.005 per post.
   paidPosts: { own: num(process.env.X_OWN_POSTS, 35), mentions: num(process.env.X_MENTION_POSTS, 15) },
-  freePosts: { own: 200, mentions: 100 }, // FREE_USERNAMES (the app owner's own account is billed 5x cheaper)
+  // FREE_USERNAMES: the whole year (3,200 is the most X gives). Only for the app owner's own account, which X bills ~5x cheaper.
+  freePosts: { own: num(process.env.X_OWNER_POSTS, 3200), mentions: num(process.env.X_OWNER_MENTIONS, 300) },
 
   // How long one fetch may hold the job before another server may take over (a crashed fetch heals itself).
   leaseSeconds: num(process.env.FETCH_LEASE_SECONDS, 90),
