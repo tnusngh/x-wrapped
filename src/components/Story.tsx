@@ -143,7 +143,7 @@ export function buildSlides(data: Wrapped, onReset: () => void): Slide[] {
               </div>
             </>
           )}
-          <Corners l="WORDS.TXT" r="▮▮▮▯▯" />
+          {!data.sample && <Corners l="WORDS.TXT" r="▮▮▮▯▯" />}
         </>
       ),
     });
