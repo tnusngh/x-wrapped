@@ -3,6 +3,7 @@
 // GET /fake/pay?id=…[&short=1] = the customer pays (short = the payment fails).
 import http from "node:http";
 const items = new Map();
+let nostyle = false; // GET /fake/nostyle = refuse custom colors from now on
 const send = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:4020");
@@ -14,9 +15,11 @@ http.createServer(async (req, res) => {
     it.payment_status = url.searchParams.has("short") ? "failed" : "succeeded";
     return send(res, 200, { back: it.return_url });
   }
-  if (url.pathname === "/fake/count") return send(res, 200, { created: items.size });
+  if (url.pathname === "/fake/count") return send(res, 200, { created: items.size, styled: [...items.values()].every((i) => i.customization?.theme === "dark") });
+  if (url.pathname === "/fake/nostyle") { nostyle = true; return send(res, 200, {}); }
   if (req.headers.authorization !== "Bearer d") return send(res, 401, { error: "bad auth" });
   if (req.method === "POST" && url.pathname === "/checkouts") {
+    if (nostyle && body.customization) return send(res, 422, { message: "bad theme" });
     const product = body.product_cart?.[0]?.product_id;
     if (!["pdt_inr", "pdt_usd"].includes(product)) return send(res, 422, {});
     const id = `cks_${product.slice(4)}_${items.size}`; items.set(id, { id, payment_status: null, ...body });

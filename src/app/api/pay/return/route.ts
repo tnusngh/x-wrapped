@@ -4,7 +4,7 @@ import { checkPaid } from "@/lib/server/pay";
 import { kv } from "@/lib/server/kv";
 
 // GET /api/pay/return?order=… (the payment page sends people back here; "already paid?" uses the cookie instead)
-// Asks the payment company if the money really arrived, then continues to the X login.
+// Asks the payment company if the money really arrived, then shows /paid, which leads to the X login.
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const go = (to: string) => {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   try {
     const o = await orders.get(id);
     if (!o) return go("/?signin=noorder");
-    const res = go((await checkPaid(o)) ? "/api/auth/x/login" : "/?signin=unpaid");
+    const res = go((await checkPaid(o)) ? "/paid" : "/?signin=unpaid");
     // UPI apps sometimes come back in a different browser: remember the order here too.
     res.cookies.set(ORDER_COOKIE, id, { httpOnly: true, secure: url.protocol === "https:", sameSite: "lax", path: "/api", maxAge: 60 * 60 * 24 * 60 });
     return res;

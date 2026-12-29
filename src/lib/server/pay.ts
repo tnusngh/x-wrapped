@@ -15,14 +15,39 @@ async function call<T>(url: string, init: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Dodo's page in our colors (same values as globals.css). */
+const LOOK = {
+  theme: "dark",
+  theme_config: {
+    dark: {
+      bg_primary: "#0a0a0a",
+      bg_secondary: "#1a1a1a",
+      border_primary: "#c9ccd1",
+      border_secondary: "#3a3d42",
+      text_primary: "#ecebe4",
+      text_secondary: "#a6abb3",
+      button_primary: "#c9b8ff",
+      button_primary_hover: "#ddd2ff",
+      button_text_primary: "#0a0a0a",
+      input_focus_border: "#c9b8ff",
+    },
+    font_weight: "bold",
+    pay_button_text: "Press my CD",
+    radius: "2px",
+  },
+};
+
 /** Create the hosted payment page. Returns its address and Dodo's id for it. */
 export async function createCheckout(orderId: string, currency: Currency, returnUrl: string): Promise<{ provider: Order["provider"]; ref: string; url: string; amount: number }> {
   // One product per currency. The real price is set on the product in the Dodo dashboard;
   // PRICE_INR / PRICE_USD are what our button shows, so keep them the same.
-  const s = await call<{ session_id: string; checkout_url: string | null }>(`${DODO}/checkouts`, {
-    method: "POST",
-    headers: headers(),
-    body: JSON.stringify({ product_cart: [{ product_id: config.dodoProducts[currency], quantity: 1 }], return_url: returnUrl, metadata: { order: orderId } }),
+  const cart = { product_cart: [{ product_id: config.dodoProducts[currency], quantity: 1 }], return_url: returnUrl, metadata: { order: orderId } };
+  const open = (body: object) => call<{ session_id: string; checkout_url: string | null }>(`${DODO}/checkouts`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  // If Dodo ever refuses our styling (422), sell with their plain page rather than not at all.
+  const s = await open({ ...cart, minimal_address: true, customization: LOOK }).catch((err) => {
+    if (!/ answered 422:/.test(String(err))) throw err;
+    console.error("[x-wrapped] Dodo refused our checkout styling, using the plain page", err);
+    return open(cart);
   });
   if (!s.checkout_url) throw new Error("Dodo returned no checkout_url");
   return { provider: "dodo", ref: s.session_id, url: s.checkout_url, amount: Math.round((currency === "INR" ? config.priceInr : config.priceUsd) * 100) };

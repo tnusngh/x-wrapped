@@ -4,7 +4,7 @@ import { kv } from "@/lib/server/kv";
 import { newOrderId, ORDER_COOKIE, orders, validOrderId } from "@/lib/server/orders";
 import { checkPaid, createCheckout } from "@/lib/server/pay";
 
-// POST /api/pay/start (form field currency=INR|USD) → the hosted payment page → /api/pay/return
+// POST /api/pay/start (form field currency=INR|USD) → the hosted payment page → /api/pay/return → /paid
 export async function POST(request: NextRequest) {
   const url = new URL(request.url);
   const go = (to: string | URL) => {
@@ -20,11 +20,11 @@ export async function POST(request: NextRequest) {
   if (!(await kv.limitNewLookups(`pay:${ip}`).catch(() => ({ ok: true }))).ok) return go("/?signin=busy");
 
   try {
-    // Already paid and not used yet? Don't charge twice: carry on to the X login.
+    // Already paid and not used yet? Don't charge twice: carry on to /paid (then the X login).
     const old = request.cookies.get(ORDER_COOKIE)?.value;
     if (validOrderId(old)) {
       const o = await orders.get(old);
-      if (o && !o.usedBy && (await checkPaid(o).catch(() => false))) return go("/api/auth/x/login");
+      if (o && !o.usedBy && (await checkPaid(o).catch(() => false))) return go("/paid");
     }
     // Never sell a Wrapped we can't make: check this month's X budget BEFORE taking money.
     if (!(await kv.hasBudget())) return go("/?signin=waitlist");

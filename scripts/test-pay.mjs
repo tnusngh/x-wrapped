@@ -49,10 +49,10 @@ ok((await xReads()) === before, "…and X posts were never read (costs nothing)"
 const { back } = await json(`${PAY}/fake/pay?id=${inr}`);
 const other = browser("10.0.0.2"); // UPI apps may come back in a different browser
 r = await other(back);
-ok(/\/api\/auth\/x\/login$/.test(r.to), "after paying, straight to the X login (even in another browser)");
+ok(/\/paid$/.test(r.to), "after paying, our “paid” page (even in another browser)");
 const created = (await json(`${PAY}/fake/count`)).created;
 r = await buy(other, "INR");
-ok(/\/api\/auth\/x\/login$/.test(r.to) && (await json(`${PAY}/fake/count`)).created === created, "pressing pay again doesn't charge twice");
+ok(/\/paid$/.test(r.to) && (await json(`${PAY}/fake/count`)).created === created, "pressing pay again doesn't charge twice");
 ok(/signin=private/.test(await login(other, "privateacct")), "private account is refused, payment kept");
 ok(/\/u\/payercat\?fresh=1$/.test(await login(other, "payercat")), "paid + signed in → their own page");
 const w = await result("payercat");
@@ -69,7 +69,7 @@ ok(/cks_usd_/.test(cks), "$ opens a Dodo page for the $ product");
 await fetch(`${PAY}/fake/pay?id=${cks}&short=1`);
 ok(/signin=unpaid/.test((await d("/api/pay/return")).to), "failed Dodo payment gets nothing");
 await fetch(`${PAY}/fake/pay?id=${cks}`);
-ok(/\/login$/.test((await d("/api/pay/return?status=succeeded")).to), "Dodo payment is confirmed");
+ok(/\/paid$/.test((await d("/api/pay/return?status=succeeded")).to), "Dodo payment is confirmed");
 const race = await Promise.all([login(d, "dollarcat"), result("dollarcat").then(() => "")]);
 ok(/\/u\/dollarcat/.test(race[0]), "Dodo customer gets their Wrapped");
 
@@ -77,5 +77,8 @@ ok(/signin=noorder/.test((await browser("10.0.0.5")("/api/pay/return?order=" + "
 ok(/\/u\/enoughtanu/.test(await login(browser("10.0.0.6"), "enoughtanu")), "the owner gets in free");
 const own = await result("enoughtanu");
 ok(own.body?.totals?.posts + own.body?.totals?.reposts === 200, `…and reads the fuller 200 posts (${own.body?.sample?.posts})`);
+ok((await json(`${PAY}/fake/count`)).styled, "Dodo's page is asked to use our colors");
+await fetch(`${PAY}/fake/nostyle`);
+ok(/cks_inr_/.test((await buy(browser("10.0.0.7"), "INR")).to), "if Dodo refuses the styling, checkout still opens");
 console.log(failed ? `\n${failed} check(s) failed` : "\nall payment checks passed");
 process.exit(failed ? 1 : 0);

@@ -1,30 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import type { PayOptions } from "@/lib/server/config";
 import Coffee from "./Coffee";
 import InfoLinks from "./InfoLinks";
 import { Disc, Stage, XStar } from "./kit";
-
-// Which price to show first: ₹ if the visitor's clock is set to India, $ otherwise. They can switch.
-const noSub = () => () => {};
-const inIndia = () => /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
+import { useCurrency } from "./useCurrency";
 
 function PayBox({ pay }: { pay: PayOptions }) {
-  const india = useSyncExternalStore(noSub, inIndia, () => false);
-  const [picked, setPicked] = useState<"INR" | "USD" | null>(null);
-  const want = picked ?? (india ? "INR" : "USD");
-  const cur = pay[want] ? want : pay.INR ? "INR" : "USD";
-  const other = cur === "INR" ? "USD" : "INR";
-  const link = { background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", color: "inherit", font: "inherit", textTransform: "inherit", letterSpacing: "inherit" } as const;
+  const guess = useCurrency();
+  const price = pay[guess] ?? pay.INR ?? pay.USD;
   return (
     <>
-      {/* a real form post: the server opens the payment page (Dodo), then X login, then their Wrapped */}
-      <button className="btn" type="submit" form="pay" style={{ width: "100%" }}>get my real one · {pay[cur]} ▶</button>
-      <input type="hidden" name="currency" value={cur} form="pay" />
+      <Link className="btn" href="/buy" style={{ width: "100%", textDecoration: "none" }}>get my real one · {price} ▶</Link>
       <p className="lab" style={{ fontSize: 7, marginTop: -3, lineHeight: 1.6 }}>
-        pay once → 𝕏 login → real stats<br />public accounts · latest posts<br />
-        {pay[other] && <><button type="button" style={link} onClick={() => setPicked(other)}>pay {pay[other]} instead</button> · </>}
+        pay once → 𝕏 login → real stats<br />
         <a href="/api/pay/return" style={{ textDecoration: "underline" }}>already paid?</a>
       </p>
     </>
@@ -92,7 +83,6 @@ export default function Landing({ mode, year, onSubmit, error, signIn: freeSignI
           {!signIn && <p className="lab" style={{ fontSize: 7, marginTop: -2 }}>no login. no cap. we only read public posts.</p>}
           <Coffee className="lab" style={{ fontSize: 7, textDecoration: "underline", marginTop: -2 }} />
         </form>
-        {pay && <form id="pay" action="/api/pay/start" method="post" />}
         <InfoLinks className="lab" style={{ position: "absolute", zIndex: 3, left: 0, right: 0, bottom: 8 }} linkStyle={{ fontSize: 7, letterSpacing: ".06em", padding: "7px 6px" }} />
       </Stage>
     </div>
